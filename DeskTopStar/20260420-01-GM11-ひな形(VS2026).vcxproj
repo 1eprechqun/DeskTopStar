@@ -1,0 +1,351 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{9aba6713-eeb9-456f-94cc-5025676bac67}</ProjectGuid>
+    <RootNamespace>My2026042001GM11ひな形VS2026</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>20270711-01-GM11 3DGameScene</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IncludePath>C:\directxtk\include;$(IncludePath)</IncludePath>
+    <LibraryPath>C:\directxtk\lib\x64\Debug;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <IncludePath>C:\vcpkg\installed\x64-windows-static\include\directxtk;$(IncludePath)</IncludePath>
+    <LibraryPath>C:\vcpkg\installed\x64-windows-static\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="Application.h" />
+    <ClInclude Include="fpscontrol.h" />
+    <ClInclude Include="game.h" />
+    <ClInclude Include="gameobject\enemy.h" />
+    <ClInclude Include="gameobject\field.h" />
+    <ClInclude Include="gameobject\gameobject.h" />
+    <ClInclude Include="gameobject\player.h" />
+    <ClInclude Include="gameobject\wall.h" />
+    <ClInclude Include="Inputmanager.h" />
+    <ClInclude Include="main.h" />
+    <ClInclude Include="scene\MyModelScene.h" />
+    <ClInclude Include="system\AimOrientation.h" />
+    <ClInclude Include="system\BoxDrawer.h" />
+    <ClInclude Include="system\C3DShape.h" />
+    <ClInclude Include="system\camera.h" />
+    <ClInclude Include="system\CapsuleDrawer.h" />
+    <ClInclude Include="system\CBoxMesh.h" />
+    <ClInclude Include="system\CConeMesh.h" />
+    <ClInclude Include="system\CCylinderMesh.h" />
+    <ClInclude Include="system\CDirectInput.h" />
+    <ClInclude Include="system\CEnvironmentCube.h" />
+    <ClInclude Include="system\CGmdlMesh.h" />
+    <ClInclude Include="system\CGmdlMeshRenderer.h" />
+    <ClInclude Include="system\CGmdlSkeleton.h" />
+    <ClInclude Include="system\CIndexBuffer.h" />
+    <ClInclude Include="system\CLineMesh.h" />
+    <ClInclude Include="system\CMaterial.h" />
+    <ClInclude Include="system\CMesh.h" />
+    <ClInclude Include="system\CMeshRenderer.h" />
+    <ClInclude Include="system\collision.h" />
+    <ClInclude Include="system\commontypes.h" />
+    <ClInclude Include="system\ConeDrawer.h" />
+    <ClInclude Include="system\CPbrMaterial.h" />
+    <ClInclude Include="system\CPlane.h" />
+    <ClInclude Include="system\CPlaneMesh.h" />
+    <ClInclude Include="system\CPolar3D.h" />
+    <ClInclude Include="system\CShader.h" />
+    <ClInclude Include="system\CSphereMesh.h" />
+    <ClInclude Include="system\CSprite.h" />
+    <ClInclude Include="system\CTexture.h" />
+    <ClInclude Include="system\CVertexBuffer.h" />
+    <ClInclude Include="system\CylinderDrawer.h" />
+    <ClInclude Include="system\DebugUI.h" />
+    <ClInclude Include="system\DirectWrite.h" />
+    <ClInclude Include="system\dx11helper.h" />
+    <ClInclude Include="system\gmdl\ModelBinary.h" />
+    <ClInclude Include="system\gmdl\ModelFormat.h" />
+    <ClInclude Include="system\imgui\imconfig.h" />
+    <ClInclude Include="system\imgui\imgui.h" />
+    <ClInclude Include="system\imgui\imgui_impl_dx11.h" />
+    <ClInclude Include="system\imgui\imgui_impl_win32.h" />
+    <ClInclude Include="system\imgui\imgui_internal.h" />
+    <ClInclude Include="system\imgui\imstb_rectpack.h" />
+    <ClInclude Include="system\imgui\imstb_textedit.h" />
+    <ClInclude Include="system\imgui\imstb_truetype.h" />
+    <ClInclude Include="system\Inputmanager.h" />
+    <ClInclude Include="system\IScene.h" />
+    <ClInclude Include="system\LineDrawer.h" />
+    <ClInclude Include="system\meshmanager.h" />
+    <ClInclude Include="system\noncopyable.h" />
+    <ClInclude Include="system\PlaneDrawer.h" />
+    <ClInclude Include="system\RandomEngine.h" />
+    <ClInclude Include="system\renderer.h" />
+    <ClInclude Include="system\SceneClassFactory.h" />
+    <ClInclude Include="system\scenemanager.h" />
+    <ClInclude Include="system\SphereDrawer.h" />
+    <ClInclude Include="system\stb_image.h" />
+    <ClInclude Include="system\stb_perlin.h" />
+    <ClInclude Include="system\transform.h" />
+    <ClInclude Include="system\TriangleDrawer.h" />
+    <ClInclude Include="system\utility.h" />
+    <ClInclude Include="utility\animationsystem.h" />
+    <ClInclude Include="utility\circle.h" />
+    <ClInclude Include="utility\stopwatch.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Application.cpp" />
+    <ClCompile Include="game.cpp" />
+    <ClCompile Include="gameobject\enemy.cpp" />
+    <ClCompile Include="gameobject\field.cpp" />
+    <ClCompile Include="gameobject\player.cpp" />
+    <ClCompile Include="gameobject\wall.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="scene\MyModelScene.cpp" />
+    <ClCompile Include="system\BoxDrawer.cpp" />
+    <ClCompile Include="system\C3DShape.cpp" />
+    <ClCompile Include="system\camera.cpp" />
+    <ClCompile Include="system\CapsuleDrawer.cpp" />
+    <ClCompile Include="system\CConeMesh.cpp" />
+    <ClCompile Include="system\CCylinderMesh.cpp" />
+    <ClCompile Include="system\CEnvironmentCube.cpp" />
+    <ClCompile Include="system\CGmdlMesh.cpp">
+      <!-- UTF-8 ソースの日本語文字列（エラーメッセージ）を UTF-8 のまま埋め込む。ImGui 表示の文字化け対策 -->
+      <AdditionalOptions>/execution-charset:utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="system\CGmdlMeshRenderer.cpp" />
+    <ClCompile Include="system\CGmdlSkeleton.cpp" />
+    <ClCompile Include="system\CLineMesh.cpp" />
+    <ClCompile Include="system\collision.cpp" />
+    <ClCompile Include="system\ConeDrawer.cpp" />
+    <ClCompile Include="system\CPbrMaterial.cpp" />
+    <ClCompile Include="system\CPlane.cpp" />
+    <ClCompile Include="system\CPlaneMesh.cpp" />
+    <ClCompile Include="system\CShader.cpp" />
+    <ClCompile Include="system\CSprite.cpp" />
+    <ClCompile Include="system\CTexture.cpp" />
+    <ClCompile Include="system\CylinderDrawer.cpp" />
+    <ClCompile Include="system\DebugUI.cpp" />
+    <ClCompile Include="system\DirectWrite.cpp" />
+    <ClCompile Include="system\dx11helper.cpp" />
+    <ClCompile Include="system\gmdl\ModelBinary.cpp">
+      <!-- UTF-8 ソースの日本語文字列（エラーメッセージ）を UTF-8 のまま埋め込む。ImGui 表示の文字化け対策 -->
+      <AdditionalOptions>/execution-charset:utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="system\gmdl\ModelFormat.cpp">
+      <!-- UTF-8 ソースの日本語文字列（エラーメッセージ）を UTF-8 のまま埋め込む。ImGui 表示の文字化け対策 -->
+      <AdditionalOptions>/execution-charset:utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="system\imgui\imgui.cpp" />
+    <ClCompile Include="system\imgui\imgui_demo.cpp" />
+    <ClCompile Include="system\imgui\imgui_draw.cpp" />
+    <ClCompile Include="system\imgui\imgui_impl_dx11.cpp" />
+    <ClCompile Include="system\imgui\imgui_impl_win32.cpp" />
+    <ClCompile Include="system\imgui\imgui_tables.cpp" />
+    <ClCompile Include="system\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="system\LineDrawer.cpp" />
+    <ClCompile Include="system\meshmanager.cpp" />
+    <ClCompile Include="system\PlaneDrawer.cpp" />
+    <ClCompile Include="system\renderer.cpp" />
+    <ClCompile Include="system\scenemanager.cpp" />
+    <ClCompile Include="system\SphereDrawer.cpp" />
+    <ClCompile Include="system\stb.cpp">
+      <!-- stb_image の画像デコードは最適化なしだと数倍遅いので、Debug でもこのファイルだけ /O2 でビルドする。
+           /O2 は /RTC・/ZI と併用できないため、ランタイムチェックとデバッグ情報形式もこのファイルだけ変更する。 -->
+      <Optimization Condition="'$(Configuration)'=='Debug'">MaxSpeed</Optimization>
+      <BasicRuntimeChecks Condition="'$(Configuration)'=='Debug'">Default</BasicRuntimeChecks>
+      <DebugInformationFormat Condition="'$(Configuration)'=='Debug'">ProgramDatabase</DebugInformationFormat>
+      <IntrinsicFunctions Condition="'$(Configuration)'=='Debug'">true</IntrinsicFunctions>
+      <InlineFunctionExpansion Condition="'$(Configuration)'=='Debug'">AnySuitable</InlineFunctionExpansion>
+    </ClCompile>
+    <ClCompile Include="system\stbperlin.cpp" />
+    <ClCompile Include="system\TriangleDrawer.cpp" />
+    <ClCompile Include="system\utility.cpp" />
+    <ClCompile Include="utility\animationsystem.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="shader\common.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\env_bindings.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\GeometryShader.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\pbrOneSkinVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\pbrPS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\pbrVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\pbr_brdf.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\pbr_common.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\pbr_io.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\shadow_bindings.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\unlitTexturePS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\unlitTextureVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\vertexLightingOneSkinVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\vertexLightingPS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\vertexLightingVS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>
