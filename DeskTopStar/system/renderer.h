@@ -8,14 +8,18 @@
 #include "CommonTypes.h"
 #include "NonCopyable.h"
 #include <d3d11.h>
+#include <dcomp.h>
 #include <io.h>
 #include <string>
 #include <vector>
 #include <wrl/client.h>
 
+class CRenderTarget;   // 描画先（ウィンドウ 1 枚ぶん）。system/CRenderTarget.h
+
  // リンクすべき外部ライブラリ
 #pragma comment(lib,"DirectXTK.lib")
 #pragma comment(lib,"d3d11.lib")
+#pragma comment(lib,"dcomp.lib")
 
 /**
  * @struct WEIGHT
@@ -129,7 +133,7 @@ struct CBBoneCombMatrix {
  * @class Renderer
  * @brief DirectXレンダリング処理を管理するレンダラクラス
  *
- * このクラスは、Direct3Dデバイス、コンテキスト、スワップチェーンなどの管理と、
+ * このクラスは、Direct3Dデバイス、コンテキスト、ステート、定数バッファなど全ウィンドウで共通のものを管理し、
  * レンダリング処理の初期化、開始、終了などの機能を提供します。
  */
 class Renderer : NonCopyable
@@ -139,9 +143,9 @@ private:
 
     static ComPtr<ID3D11Device> m_Device;
     static ComPtr<ID3D11DeviceContext> m_DeviceContext;
-    static ComPtr<IDXGISwapChain> m_SwapChain;
-    static ComPtr<ID3D11RenderTargetView> m_RenderTargetView;
-    static ComPtr<ID3D11DepthStencilView> m_DepthStencilView;
+	static ComPtr<IDXGIDevice> m_DXGIDevice;
+	static ComPtr<IDCompositionDevice> m_DCompDevice;
+    static CRenderTarget* m_CurrentTarget;   ///< 現在描画中の描画先（Begin～End の間だけ有効）
 
     static ComPtr<ID3D11Buffer> m_WorldBuffer;
     static ComPtr<ID3D11Buffer> m_ViewBuffer;
@@ -159,8 +163,8 @@ private:
 public:
     static void Init();
     static void Dispose();
-    static void Begin();
-    static void End();
+    static void Begin(CRenderTarget& target);   ///< 描画先を切り替えてクリアする
+    static void End(CRenderTarget& target);     ///< 描画先を Present する
     static void SetDepthEnable(bool Enable);
     static void SetDepthAllwaysWrite();
     static void SetATCEnable(bool Enable);
@@ -172,11 +176,14 @@ public:
     static void SetLight(LIGHT Light);
     static ID3D11Device* GetDevice(void) { return m_Device.Get(); }
     static ID3D11DeviceContext* GetDeviceContext(void) { return m_DeviceContext.Get(); }
+    static IDXGIDevice* GetDXGIDevice(void) { return m_DXGIDevice.Get(); }
+    static IDCompositionDevice* GetDCompDevice(void) { return m_DCompDevice.Get(); }
     static void SetBlendState(int nBlendState);
-    static IDXGISwapChain* GetSwapChain() { return m_SwapChain.Get(); }
-    static void ClearDepthBuffer() {
-        m_DeviceContext->ClearDepthStencilView(m_DepthStencilView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
-    }
+    static IDXGISwapChain* GetSwapChain();      ///< 現在の描画先のスワップチェーン（Begin～End 外は nullptr）
+    static void ClearDepthBuffer();            ///< 現在の描画先の深度バッファをクリアする
+    static CRenderTarget* GetCurrentTarget() { return m_CurrentTarget; }
+    static uint32_t GetTargetWidth();          ///< 現在の描画先の横幅（Begin～End 外はメインウィンドウの横幅）
+    static uint32_t GetTargetHeight();         ///< 現在の描画先の縦幅（Begin～End 外はメインウィンドウの縦幅）
     static void DisableCulling(bool cullflag = false);
     static void SetFillMode(D3D11_FILL_MODE FillMode);
 

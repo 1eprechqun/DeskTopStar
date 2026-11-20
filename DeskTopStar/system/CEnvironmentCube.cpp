@@ -91,8 +91,8 @@ void CEnvironmentCube::Update(const Camera& camera)
 		XMFLOAT3 upv     = Cross3(forward, right);
 
 		constexpr float fovY   = DirectX::XMConvertToRadians(45.0f);	// camera.cpp と合わせる
-		const float     aspect = static_cast<float>(Application::GetWidth())
-							   / static_cast<float>(Application::GetHeight());
+		const float     aspect = static_cast<float>(Renderer::GetTargetWidth())
+							   / static_cast<float>(Renderer::GetTargetHeight());
 		const float tanHalf = std::tan(fovY * 0.5f);
 
 		CBCamera cb{};

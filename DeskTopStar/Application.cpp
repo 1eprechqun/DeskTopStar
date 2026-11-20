@@ -3,36 +3,33 @@
 //-----------------------------------------------------------------------------
 #include <Windows.h>
 #include <cstdint>
+#include <memory>
 #include "Application.h"
+#include "system/CWindow.h"
 #include "game.h"
-#include "system/imgui/imgui.h"
 
 //-----------------------------------------------------------------------------
 // Constant Values.
 //-----------------------------------------------------------------------------
-constexpr auto ClassName = TEXT("2026 GM31 ひな形");        //!< ウィンドウクラス名.
-constexpr auto WindowName = TEXT("2026 GM31 ひな形window");        //!< ウィンドウ名.
+constexpr auto WindowName = TEXT("2026 GM31 ひな形window");        //!< メインウィンドウ名.
 
 //-----------------------------------------------------------------------------
 // Class Static
 //-----------------------------------------------------------------------------
-HINSTANCE  Application::m_hInst;        //!< インスタンスハンドルです.
-HWND       Application::m_hWnd;         //!< ウィンドウハンドルです.
-uint32_t   Application::m_Width;        //!< ウィンドウの横幅です.
-uint32_t   Application::m_Height;       //!< ウィンドウの縦幅です.
-
-// ImGuiのWin32プロシージャハンドラ(マウス対応)
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+HINSTANCE                Application::m_hInst;          //!< インスタンスハンドル
+std::unique_ptr<CWindow> Application::m_MainWindow;     //!< メインウィンドウ
+uint32_t                 Application::m_Width;          //!< メインウィンドウの初期横幅
+uint32_t                 Application::m_Height;         //!< メインウィンドウの初期縦幅
 
 ///////////////////////////////////////////////////////////////////////////////
 // Application class
 ///////////////////////////////////////////////////////////////////////////////
 
 /**
- * @brief コンストラクタです.
- * @param width ウィンドウの横幅です.
- * @param height ウィンドウの縦幅です.
- * @details ウィンドウのサイズを初期化し、タイマー精度を設定します。
+ * @brief コンストラクタ
+ * @param width メインウィンドウの横幅
+ * @param height メインウィンドウの縦幅
+ * @details ウィンドウのサイズを初期化し、タイマー精度を設定
  */
 Application::Application(uint32_t width, uint32_t height)
 {
@@ -43,8 +40,8 @@ Application::Application(uint32_t width, uint32_t height)
 }
 
 /**
- * @brief デストラクタです.
- * @details タイマー精度を元に戻します。
+ * @brief デストラクタ
+ * @details タイマー精度を元に戻す。
  */
 Application::~Application()
 {
@@ -52,8 +49,8 @@ Application::~Application()
 }
 
 /**
- * @brief アプリケーションを実行します.
- * @details 初期化に成功した場合、メインループを開始します。
+ * @brief アプリケーションを実行
+ * @details 初期化に成功した場合、メインループを開始
  */
 void Application::Run()
 {
@@ -66,7 +63,7 @@ void Application::Run()
 }
 
 /**
- * @brief アプリケーションの初期化を行います.
+ * @brief アプリケーションの初期化を行います。
  * @return 初期化が成功した場合にtrueを返します。
  * @details ウィンドウの初期化が含まれます。
  */
@@ -95,7 +92,7 @@ void Application::TermApp()
 /**
  * @brief ウィンドウを初期化します.
  * @return 初期化に成功した場合にtrueを返します。
- * @details ウィンドウクラスの登録とウィンドウの生成を行います。
+ * @details ウィンドウクラスの登録とメインウィンドウの生成を CWindow に任せます。
  */
 bool Application::InitWnd()
 {
@@ -106,89 +103,56 @@ bool Application::InitWnd()
         return false;
     }
 
-    // ウィンドウの設定.
-    WNDCLASSEX wc = {};
-    wc.cbSize = sizeof(WNDCLASSEX);
-    wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = WndProc;
-    wc.hIcon = LoadIcon(hInst, IDI_APPLICATION);
-    wc.hCursor = LoadCursor(hInst, IDC_ARROW);
-    wc.hbrBackground = GetSysColorBrush(COLOR_BACKGROUND);
-    wc.lpszMenuName = nullptr;
-    wc.lpszClassName = ClassName;
-    wc.hIconSm = LoadIcon(hInst, IDI_APPLICATION);
-
-    // ウィンドウの登録.
-    if (!RegisterClassEx(&wc))
-    {
-        return false;
-    }
-
-    // インスタンスハンドル設定.
+    // インスタンスハンドル設定
     m_hInst = hInst;
 
-    // ウィンドウのサイズを設定.
-    RECT rc = {};
-    rc.right = static_cast<LONG>(m_Width);
-    rc.bottom = static_cast<LONG>(m_Height);
-
-    // ウィンドウサイズを調整.
-    auto style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
-    AdjustWindowRect(&rc, style, FALSE);
-
-    // ウィンドウを生成.
-    m_hWnd = CreateWindowEx(
-        WS_EX_NOREDIRECTIONBITMAP       // ① DirectCompositionで透過するために必須
-      | WS_EX_TOPMOST                   // ② 常に最前面
-      | WS_EX_TOOLWINDOW,               // ③ タスクバー・Alt+Tabに出さない
-        ClassName,
-        WindowName,
-        style,
-        CW_USEDEFAULT, CW_USEDEFAULT,   // 座標
-        rc.right - rc.left,
-        rc.bottom - rc.top,
-        nullptr,
-        nullptr,
-        m_hInst,
-        nullptr);
-
-    if (m_hWnd == nullptr)
+    // ウィンドウクラスの登録（アプリ全体で1回だけ）
+    if (!CWindow::RegisterWindowClass(m_hInst))
     {
         return false;
     }
 
-    // ウィンドウを表示.
-    ShowWindow(m_hWnd, SW_SHOWNORMAL);
+    // メインウィンドウの設定.
+    WindowDesc desc{};
+    desc.title    = WindowName;
+    desc.width    = m_Width;
+    desc.height   = m_Height;
+    desc.mode     = WindowMode::Normal;   // 透過・最前面は後の工程で扱う
+    desc.isMain   = true;                 // 閉じたらアプリを終了する
+    desc.useImGui = true;                 // デバッグUI（ImGui）はメインウィンドウで受け取る
 
-    // ウィンドウを更新.
-    UpdateWindow(m_hWnd);
+    // メインウィンドウを生成（表示・更新・フォーカスまで CWindow::Create が行う）
+    m_MainWindow = std::make_unique<CWindow>();
+    if (!m_MainWindow->Create(m_hInst, desc))
+    {
+        m_MainWindow.reset();
+        return false;
+    }
 
-    // ウィンドウにフォーカスを設定.
-    SetFocus(m_hWnd);
-
-    // 正常終了.
     return true;
 }
 
 /**
- * @brief ウィンドウの終了処理を行います.
- * @details ウィンドウクラスの登録解除を行います。
+ * @brief ウィンドウの終了処理
+ * @details メインウィンドウを破棄してから、ウィンドウクラスの登録解除
  */
 void Application::TermWnd()
 {
-    // ウィンドウの登録を解除.
+    // メインウィンドウを破棄（既に閉じられていれば何もしない）
+    m_MainWindow.reset();
+
+    // ウィンドウの登録を解除
     if (m_hInst != nullptr)
     {
-        UnregisterClass(ClassName, m_hInst);
+        CWindow::UnregisterWindowClass(m_hInst);
     }
 
     m_hInst = nullptr;
-    m_hWnd = nullptr;
 }
 
 /**
- * @brief メインループを実行します.
- * @details メッセージを処理します。WM_QUITメッセージを受け取るまで続きます。
+ * @brief メインループを実
+ * @details メッセージを処理 WM_QUITメッセージを受け取るまで
  */
 void Application::MainLoop()
 {
@@ -211,34 +175,4 @@ void Application::MainLoop()
 
     gamedispose();
 
-}
-
-/**
- * @brief ウィンドウプロシージャです.
- * @param hWnd ウィンドウハンドルです.
- * @param msg メッセージです.
- * @param wp WPARAM パラメータです.
- * @param lp LPARAM パラメータです.
- * @return 処理結果を返します.
- * @details ウィンドウのメッセージを処理します。
- */
-LRESULT CALLBACK Application::WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
-{
-    if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wp, lp))
-        return true;
-
-    switch (msg)
-    {
-    case WM_DESTROY:
-    {
-        PostQuitMessage(0);
-    }
-    break;
-
-    default:
-    { /* DO_NOTHING */ }
-    break;
-    }
-
-    return DefWindowProc(hWnd, msg, wp, lp);
 }

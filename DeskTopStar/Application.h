@@ -4,11 +4,14 @@
 
 #include <Windows.h>
 #include <cstdint>
+#include <memory>
+#include "system/CWindow.h"
 
 /**
  * @brief アプリケーションクラスです.
  * @details このクラスはアプリケーションの初期化、終了処理、メインループを担当します。
- * 非コピーアブルなクラスとして設計 ウィンドウハンドルやインスタンスハンドルを管理します。
+ * ウィンドウそのものは CWindow に任せ、このクラスはメインウィンドウを1枚保持します。
+ * 非コピーアブルなクラスとして設計しています。
  */
 class Application
 {
@@ -31,8 +34,8 @@ public:
     Application& operator=(const Application&) = delete;
     /**
      * @brief コンストラクタです.
-     * @param width ウィンドウの横幅です.
-     * @param height ウィンドウの縦幅です.
+     * @param width メインウィンドウの横幅です.
+     * @param height メインウィンドウの縦幅です.
      * @details ウィンドウのサイズを設定し、アプリケーションを初期化します。
      */
     Application(uint32_t width, uint32_t height);
@@ -50,27 +53,37 @@ public:
     void Run();
 
     /**
-     * @brief ウィンドウの横幅を取得します.
-     * @return ウィンドウの横幅を返します.
+     * @brief メインウィンドウの横幅を取得します.
+     * @return メインウィンドウのクライアント領域の横幅を返します.
+     * @details ウィンドウ生成前はコンストラクタで指定した値を返します。
      */
     static uint32_t GetWidth() {
-        return m_Width;
+        return (m_MainWindow && m_MainWindow->IsAlive()) ? m_MainWindow->GetWidth() : m_Width;
     }
     
     /**
-     * @brief ウィンドウの縦幅を取得します.
-     * @return ウィンドウの縦幅を返します.
+     * @brief メインウィンドウの縦幅を取得します.
+     * @return メインウィンドウのクライアント領域の縦幅を返します.
+     * @details ウィンドウ生成前はコンストラクタで指定した値を返します。
      */
     static uint32_t GetHeight() {
-        return m_Height;
+        return (m_MainWindow && m_MainWindow->IsAlive()) ? m_MainWindow->GetHeight() : m_Height;
     }
 
     /**
-     * @brief ウィンドウハンドルを取得します.
-     * @return ウィンドウハンドルを返します.
+     * @brief メインウィンドウのハンドルを取得します.
+     * @return メインウィンドウのハンドルを返します（未生成・破棄済みなら nullptr）.
      */
     static HWND GetWindow() {
-        return m_hWnd;
+        return m_MainWindow ? m_MainWindow->GetHWnd() : nullptr;
+    }
+
+    /**
+     * @brief メインウィンドウを取得します.
+     * @return メインウィンドウへのポインタを返します（未生成なら nullptr）.
+     */
+    static CWindow* GetMainWindow() {
+        return m_MainWindow.get();
     }
 
     /**
@@ -82,25 +95,14 @@ public:
     }
 
 private:
-    static HINSTANCE   m_hInst;    ///< インスタンスハンドルです.
-    static HWND        m_hWnd;     ///< ウィンドウハンドルです.
-    static uint32_t    m_Width;    ///< ウィンドウの横幅です.
-    static uint32_t    m_Height;   ///< ウィンドウの縦幅です.
+    static HINSTANCE                m_hInst;        // インスタンスハンドル
+    static std::unique_ptr<CWindow> m_MainWindow;   // メインウィンドウ
+    static uint32_t                 m_Width;        // メインウィンドウの初期横幅
+    static uint32_t                 m_Height;       // メインウィンドウの初期縦幅
 
     static bool InitApp();
     static void TermApp();
     static bool InitWnd();
     static void TermWnd();
     static void MainLoop();
-
-    /**
-     * @brief ウィンドウプロシージャ関数です.
-     * @param hWnd ウィンドウハンドルです.
-     * @param msg メッセージです.
-     * @param wp WPARAM パラメータです.
-     * @param lp LPARAM パラメータです.
-     * @return 処理結果を返します.
-     * @details ウィンドウに送られたメッセージを処理します。
-     */
-    static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp);
 };

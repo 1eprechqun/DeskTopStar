@@ -1,17 +1,34 @@
 #include	<iostream>
 #include	<cstdint>
+#include	<memory>
+#include	<stdexcept>
 #include	"application.h"
 #include	"system/renderer.h"
+#include	"system/CRenderTarget.h"
 #include    "system/DebugUI.h"
 #include    "system/CDirectInput.h"
 #include	"system/scenemanager.h"
 #include	"fpscontrol.h"
 #include	"system/inputmanager.h"
 
+namespace
+{
+	// メインウィンドウの描画先（スワップチェーン等）
+	// ※ 今はメインウィンドウ 1 枚分だけ。ウィンドウ管理を作る工程でウィンドウごとに持つ形へ移す
+	std::unique_ptr<CRenderTarget> g_mainTarget;
+}
+
 void gameinit() 
 {
 	// レンダラの初期化    
 	Renderer::Init();
+
+	// メインウィンドウの描画先を作成
+	g_mainTarget = std::make_unique<CRenderTarget>();
+	if (!g_mainTarget->Create(Application::GetWindow(), Application::GetWidth(), Application::GetHeight()))
+	{
+		throw std::runtime_error("Failed to create main render target.");
+	}
 
 	// DirectInputの初期化
 	CDirectInput::GetInstance().Init(Application::GetHInstance(), 
@@ -42,7 +59,7 @@ void gameupdate(uint64_t deltatime)
 void gamedraw(uint64_t deltatime) 
 {
 	// レンダリング前処理
-	Renderer::Begin();
+	Renderer::Begin(*g_mainTarget);
 
 	// シーンマネージャの描画
 	SceneManager::Draw(deltatime);
@@ -51,7 +68,7 @@ void gamedraw(uint64_t deltatime)
 	DebugUI::Render();
 
 	// レンダリング後処理
-	Renderer::End();
+	Renderer::End(*g_mainTarget);
 }
 
 void gamedispose() 
@@ -61,6 +78,9 @@ void gamedispose()
 
 	// シーンマネージャの終了処理
 	SceneManager::Dispose();
+
+	// メインウィンドウの描画先を破棄（デバイスより先に解放する）
+	g_mainTarget.reset();
 
 	// レンダラの終了処理
 	Renderer::Dispose();

@@ -11,6 +11,7 @@
 #include	<filesystem>
 
 #include	"MyModelScene.h"
+#include	"../system/Cwindow.h"
 #include	"../system/renderer.h"
 #include	"../system/CShader.h"
 #include	"../system/MeshManager.h"
@@ -99,6 +100,8 @@ namespace {
 					 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
 					 ImGuiWindowFlags_NoCollapse);
 	}
+
+
 
 } // namespace
 

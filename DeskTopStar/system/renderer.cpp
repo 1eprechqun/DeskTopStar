@@ -8,6 +8,7 @@
 
 #include <stdexcept>
 #include "renderer.h"
+#include "CRenderTarget.h"
 #include "../Application.h"
 
 //------------------------------------------------------------------------------
@@ -18,9 +19,9 @@ D3D_FEATURE_LEVEL       Renderer::m_FeatureLevel = D3D_FEATURE_LEVEL_11_0;
 
 ComPtr<ID3D11Device> Renderer::m_Device;
 ComPtr<ID3D11DeviceContext> Renderer::m_DeviceContext;
-ComPtr<IDXGISwapChain> Renderer::m_SwapChain;
-ComPtr<ID3D11RenderTargetView> Renderer::m_RenderTargetView;
-ComPtr<ID3D11DepthStencilView> Renderer::m_DepthStencilView;
+ComPtr<IDXGIDevice> Renderer::m_DXGIDevice;
+ComPtr<IDCompositionDevice> Renderer::m_DCompDevice;
+CRenderTarget*      Renderer::m_CurrentTarget = nullptr;
 
 ComPtr<ID3D11Buffer> Renderer::m_WorldBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_ViewBuffer;
@@ -43,79 +44,38 @@ LIGHT Renderer::m_Light;
 /**
  * @brief Renderer の初期化処理を行います。
  *
- * Direct3D デバイスとスワップチェーンの作成、レンダーターゲットビュー、デプスステンシルビュー、
- * ビューポート、ラスタライザ、ブレンドステート、深度ステンシルステート、サンプラーステート、
+ * Direct3D デバイスの作成、ラスタライザ、ブレンドステート、深度ステンシルステート、サンプラーステート、
  * 定数バッファの生成、初期ライトおよびマテリアルの設定などを実施します。
+ * 描画先（スワップチェーン・レンダーターゲットビュー・深度バッファ・ビューポート）は
+ * CRenderTarget がウィンドウごとに作成します。
  */
 void Renderer::Init()
 {
     HRESULT hr = S_OK;
 
-    DXGI_SWAP_CHAIN_DESC swapChainDesc{};
-    swapChainDesc.BufferCount = 1;
-    swapChainDesc.BufferDesc.Width = Application::GetWidth();
-    swapChainDesc.BufferDesc.Height = Application::GetHeight();
-    swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    swapChainDesc.BufferDesc.RefreshRate.Numerator = 60;
-    swapChainDesc.BufferDesc.RefreshRate.Denominator = 1;
-    swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    swapChainDesc.OutputWindow = Application::GetWindow();
-    swapChainDesc.SampleDesc.Count = 1;
-    swapChainDesc.SampleDesc.Quality = 0;
-    swapChainDesc.Windowed = TRUE;
-
-    hr = D3D11CreateDeviceAndSwapChain(
+    // --- デバイスの生成（描画先は CRenderTarget がウィンドウごとに作る） ---
+    hr = D3D11CreateDevice(
         nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-        nullptr, 0, D3D11_SDK_VERSION, &swapChainDesc,
-        m_SwapChain.GetAddressOf(),
+        nullptr, 0, D3D11_SDK_VERSION,
         m_Device.GetAddressOf(),
         &m_FeatureLevel,
         m_DeviceContext.GetAddressOf());
-
-    ComPtr<ID3D11Texture2D> renderTarget;
-    hr = m_SwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(renderTarget.GetAddressOf()));
-    if (SUCCEEDED(hr) && renderTarget) {
-        m_Device->CreateRenderTargetView(renderTarget.Get(), nullptr, m_RenderTargetView.GetAddressOf());
-    }
-    else {
-        throw std::runtime_error("Failed to retrieve render target buffer.");
-    }
-
-    ComPtr<ID3D11Texture2D> depthStencil;
-    D3D11_TEXTURE2D_DESC textureDesc{};
-    textureDesc.Width = swapChainDesc.BufferDesc.Width;
-    textureDesc.Height = swapChainDesc.BufferDesc.Height;
-    textureDesc.MipLevels = 1;
-    textureDesc.ArraySize = 1;
-//  textureDesc.Format = DXGI_FORMAT_D16_UNORM;
-    textureDesc.Format = DXGI_FORMAT_D32_FLOAT;
-    textureDesc.SampleDesc = swapChainDesc.SampleDesc;
-    textureDesc.Usage = D3D11_USAGE_DEFAULT;
-    textureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
-    hr = m_Device->CreateTexture2D(&textureDesc, nullptr, depthStencil.GetAddressOf());
     if (FAILED(hr)) {
-        throw std::runtime_error("Failed to create depthStencil.");
+        throw std::runtime_error("Failed to create D3D11 device.");
     }
 
-    D3D11_DEPTH_STENCIL_VIEW_DESC depthStencilViewDesc{};
-    depthStencilViewDesc.Format = textureDesc.Format;
-    depthStencilViewDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-    hr = m_Device->CreateDepthStencilView(depthStencil.Get(), &depthStencilViewDesc, m_DepthStencilView.GetAddressOf());
+    // --- DirectComposition デバイスの生成（全ウィンドウで共通） ---
+    hr = m_Device.As(&m_DXGIDevice);
     if (FAILED(hr)) {
-        throw std::runtime_error("Failed to create depthStencilView.");
+        throw std::runtime_error("Failed to get IDXGIDevice.");
     }
 
-    m_DeviceContext->OMSetRenderTargets(1, m_RenderTargetView.GetAddressOf(), m_DepthStencilView.Get());
-
-    D3D11_VIEWPORT viewport;
-    viewport.Width = static_cast<FLOAT>(Application::GetWidth());
-    viewport.Height = static_cast<FLOAT>(Application::GetHeight());
-    viewport.MinDepth = 0.0f;
-    viewport.MaxDepth = 1.0f;
-    viewport.TopLeftX = 0;
-    viewport.TopLeftY = 0;
-    m_DeviceContext->RSSetViewports(1, &viewport);
-
+    hr = DCompositionCreateDevice(
+        m_DXGIDevice.Get(),
+        IID_PPV_ARGS(m_DCompDevice.GetAddressOf()));
+    if (FAILED(hr)) {
+        throw std::runtime_error("Failed to create DirectComposition device.");
+    }
 
     // --- ラスタライザステート設定 ---
     D3D11_RASTERIZER_DESC rasterizerDesc{};
@@ -136,7 +96,7 @@ void Renderer::Init()
     BlendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
     BlendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
     BlendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
-    BlendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
+    BlendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
     BlendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
     BlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 
@@ -145,7 +105,10 @@ void Renderer::Init()
     m_Device->CreateBlendState(&BlendDesc, m_BlendState[1].GetAddressOf());
     m_Device->CreateBlendState(&BlendDesc, m_BlendStateATC.GetAddressOf());
 
+    // αを変えない(RGBのみ)
     BlendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;
+    BlendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO;
+    BlendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE;
     m_Device->CreateBlendState(&BlendDesc, m_BlendState[2].GetAddressOf());
 
     BlendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_REV_SUBTRACT;
@@ -240,6 +203,8 @@ void Renderer::Init()
  */
 void Renderer::Dispose()
 {
+    m_CurrentTarget = nullptr;
+
     for (auto& bs : m_BlendState) {
         bs.Reset();
     }
@@ -251,38 +216,50 @@ void Renderer::Dispose()
     m_ProjectionBuffer.Reset();
     m_LightBuffer.Reset();
     m_MaterialBuffer.Reset();
-    m_RenderTargetView.Reset();
-    m_SwapChain.Reset();
+    m_DCompDevice.Reset();
+    m_DXGIDevice.Reset();
     m_DeviceContext.Reset();
     m_Device.Reset();
 }
 
 /**
  * @brief 1フレームの描画を開始します。
+ * @param target 描画先です。
  *
  * @details
- * - 画面を指定色（青色）でクリア
+ * - 描画先（RTV・DSV）とビューポートを target のものに切り替え
+ * - 透明でクリア
  * - 深度バッファも初期化
  *
  * 毎フレーム必ず呼び出して、前のフレームの残像を消します。
  */
-void Renderer::Begin()
+void Renderer::Begin(CRenderTarget& target)
 {
-    float clearColor[4] = { 0.10f, 0.18f, 0.55f, 1.0f };
+    m_CurrentTarget = &target;
 
-    m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), clearColor);
-    m_DeviceContext->ClearDepthStencilView(m_DepthStencilView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+    // 描画先とビューポートをこのウィンドウのものに切り替える
+    ID3D11RenderTargetView* rtv = target.GetRenderTargetView();
+    m_DeviceContext->OMSetRenderTargets(1, &rtv, target.GetDepthStencilView());
+    m_DeviceContext->RSSetViewports(1, &target.GetViewport());
+
+    float clearColor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+    m_DeviceContext->ClearRenderTargetView(rtv, clearColor);
+    m_DeviceContext->ClearDepthStencilView(target.GetDepthStencilView(), D3D11_CLEAR_DEPTH, 1.0f, 0);
 }
 
 /**
  * @brief 描画を終了して、画面に表示します。
+ * @param target Begin に渡した描画先です。
  *
  * @details
  * Presentでバックバッファとフロントバッファを入れ替えます。
  */
-void Renderer::End()
+void Renderer::End(CRenderTarget& target)
 {
-    m_SwapChain->Present(1, 0);
+    target.Present(1);
+
+    m_CurrentTarget = nullptr;
 }
 
 /**
@@ -316,6 +293,7 @@ void Renderer::SetATCEnable(bool Enable)
  *
  * @details
  * 画面左上を原点とする2D直交投影行列を生成し、各行列バッファに設定します。
+ * 画面サイズは現在の描画先（Begin～End 外はメインウィンドウ）のものを使います。
  */
 void Renderer::SetWorldViewProjection2D()
 {
@@ -327,8 +305,8 @@ void Renderer::SetWorldViewProjection2D()
 
     Matrix4x4 projection = DirectX::XMMatrixOrthographicOffCenterLH(
         0.0f,
-        static_cast<float>(Application::GetWidth()),
-        static_cast<float>(Application::GetHeight()),
+        static_cast<float>(GetTargetWidth()),
+        static_cast<float>(GetTargetHeight()),
         0.0f,
         0.0f,
         10000.0f);
@@ -473,4 +451,43 @@ void Renderer::SetDepthAllwaysWrite()
     {
         m_DeviceContext->OMSetDepthStencilState(pDepthStencilState.Get(), 0);
     }
+}
+
+/**
+ * @brief 現在の描画先のスワップチェーンを取得します。
+ * @return Begin～End の間はそのスワップチェーン、それ以外は nullptr
+ */
+IDXGISwapChain* Renderer::GetSwapChain()
+{
+    return m_CurrentTarget ? m_CurrentTarget->GetSwapChain() : nullptr;
+}
+
+/**
+ * @brief 現在の描画先の深度バッファをクリアします。
+ * @details Begin～End の外で呼んだ場合は何もしません。
+ */
+void Renderer::ClearDepthBuffer()
+{
+    if (m_CurrentTarget != nullptr)
+    {
+        m_DeviceContext->ClearDepthStencilView(m_CurrentTarget->GetDepthStencilView(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+    }
+}
+
+/**
+ * @brief 現在の描画先の横幅を取得します。
+ * @return Begin～End の間はその描画先の横幅、それ以外はメインウィンドウの横幅
+ */
+uint32_t Renderer::GetTargetWidth()
+{
+    return m_CurrentTarget ? m_CurrentTarget->GetWidth() : Application::GetWidth();
+}
+
+/**
+ * @brief 現在の描画先の縦幅を取得します。
+ * @return Begin～End の間はその描画先の縦幅、それ以外はメインウィンドウの縦幅
+ */
+uint32_t Renderer::GetTargetHeight()
+{
+    return m_CurrentTarget ? m_CurrentTarget->GetHeight() : Application::GetHeight();
 }

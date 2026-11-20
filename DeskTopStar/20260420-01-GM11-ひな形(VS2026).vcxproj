@@ -43,7 +43,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
@@ -74,6 +74,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <IncludePath>C:\directxtk\include;$(IncludePath)</IncludePath>
     <LibraryPath>C:\directxtk\lib\x64\Debug;$(LibraryPath)</LibraryPath>
+    <MultiProcFXC>true</MultiProcFXC>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>C:\vcpkg\installed\x64-windows-static\include\directxtk;$(IncludePath)</IncludePath>
@@ -115,6 +116,7 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -179,6 +181,7 @@
     <ClInclude Include="system\CSprite.h" />
     <ClInclude Include="system\CTexture.h" />
     <ClInclude Include="system\CVertexBuffer.h" />
+    <ClInclude Include="system\CWindow.h" />
     <ClInclude Include="system\CylinderDrawer.h" />
     <ClInclude Include="system\DebugUI.h" />
     <ClInclude Include="system\DirectWrite.h" />
@@ -201,6 +204,7 @@
     <ClInclude Include="system\PlaneDrawer.h" />
     <ClInclude Include="system\RandomEngine.h" />
     <ClInclude Include="system\renderer.h" />
+    <ClInclude Include="system\CRenderTarget.h" />
     <ClInclude Include="system\SceneClassFactory.h" />
     <ClInclude Include="system\scenemanager.h" />
     <ClInclude Include="system\SphereDrawer.h" />
@@ -244,6 +248,7 @@
     <ClCompile Include="system\CShader.cpp" />
     <ClCompile Include="system\CSprite.cpp" />
     <ClCompile Include="system\CTexture.cpp" />
+    <ClCompile Include="system\CWindow.cpp" />
     <ClCompile Include="system\CylinderDrawer.cpp" />
     <ClCompile Include="system\DebugUI.cpp" />
     <ClCompile Include="system\DirectWrite.cpp" />
@@ -267,6 +272,7 @@
     <ClCompile Include="system\meshmanager.cpp" />
     <ClCompile Include="system\PlaneDrawer.cpp" />
     <ClCompile Include="system\renderer.cpp" />
+    <ClCompile Include="system\CRenderTarget.cpp" />
     <ClCompile Include="system\scenemanager.cpp" />
     <ClCompile Include="system\SphereDrawer.cpp" />
     <ClCompile Include="system\stb.cpp">
