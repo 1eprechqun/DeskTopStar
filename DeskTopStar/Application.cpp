@@ -6,6 +6,7 @@
 #include <memory>
 #include "Application.h"
 #include "system/CWindow.h"
+#include "system/DebugConfig.h"
 #include "game.h"
 
 //-----------------------------------------------------------------------------
@@ -20,6 +21,10 @@ HINSTANCE                Application::m_hInst;          //!< インスタンス�
 std::unique_ptr<CWindow> Application::m_MainWindow;     //!< メインウィンドウ
 uint32_t                 Application::m_Width;          //!< メインウィンドウの初期横幅
 uint32_t                 Application::m_Height;         //!< メインウィンドウの初期縦幅
+
+// 全体の表示モード（起動時の値）
+//   開発中は Visual Studio と並べやすいようにウィンドウモードで起動する
+DisplayMode              Application::m_DisplayMode = DisplayMode::Windowed;
 
 ///////////////////////////////////////////////////////////////////////////////
 // Application class
@@ -117,9 +122,10 @@ bool Application::InitWnd()
     desc.title    = WindowName;
     desc.width    = m_Width;
     desc.height   = m_Height;
-    desc.mode     = WindowMode::Normal;   // 透過・最前面は後の工程で扱う
+    desc.mode     = m_DisplayMode;        // 現在の全体モードで生成する
+    desc.pinned   = false;                // ピンは既定オフ
     desc.isMain   = true;                 // 閉じたらアプリを終了する
-    desc.useImGui = true;                 // デバッグUI（ImGui）はメインウィンドウで受け取る
+    desc.useImGui = (USE_DEBUG_UI != 0);  // デバッグUI（ImGui）はメインウィンドウで受け取る（Debug のみ）
 
     // メインウィンドウを生成（表示・更新・フォーカスまで CWindow::Create が行う）
     m_MainWindow = std::make_unique<CWindow>();
@@ -175,4 +181,18 @@ void Application::MainLoop()
 
     gamedispose();
 
+}
+
+/**
+ * @brief 全体の表示モードを変更し、既存のウィンドウへ適用します.
+ */
+void Application::SetDisplayMode(DisplayMode mode)
+{
+    m_DisplayMode = mode;
+
+    // 既存のウィンドウへ適用（ピンの状態は各ウィンドウが持ったまま）
+    if (m_MainWindow && m_MainWindow->IsAlive())
+    {
+        m_MainWindow->SetDisplayMode(mode);
+    }
 }

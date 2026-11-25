@@ -222,6 +222,7 @@ bool CRenderTarget::CreateComposition()
 void CRenderTarget::Dispose()
 {
     ReleaseViews();
+    ReleaseReadback();
 
     // 貼り付けた側から順に外す：Target → Visual → スワップチェーン
     m_DCompTarget.Reset();
@@ -243,4 +244,170 @@ void CRenderTarget::Present(UINT syncInterval)
     {
         m_SwapChain->Present(syncInterval, 0);
     }
+}
+
+/**
+ * @brief 描画先の大きさを変えます
+ * @details 手順：ビューを解放 → スワップチェーンのバッファを作り直す → ビューを作り直す
+ */
+bool CRenderTarget::Resize(uint32_t width, uint32_t height)
+{
+    if (!m_SwapChain || width == 0 || height == 0)
+    {
+        return false;
+    }
+
+    if (width == m_Width && height == m_Height)
+    {
+        return true;    // 変わっていない
+    }
+
+    // バックバッファを参照しているもの（RTV・コンテキストへの設定）を先にすべて外す.
+    // 1 つでも残っていると ResizeBuffers が失敗する.
+    ReleaseViews();
+
+    // バッファ数・フォーマットは今のまま（0 / UNKNOWN）で、大きさだけ変える
+    HRESULT hr = m_SwapChain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0);
+    if (FAILED(hr))
+    {
+        return false;
+    }
+
+    m_Width = width;
+    m_Height = height;
+
+    // RTV・深度バッファ・ビューポートを新しい大きさで作り直す
+    return CreateViews();
+}
+
+//------------------------------------------------------------------------------
+// カーソル位置の画素の読み戻し（手順7-2）
+//
+//   GPU で描いた画素を CPU で読むには、CPU から読めるテクスチャ（STAGING）へ
+//   コピーしてから Map する。コピー直後に Map すると GPU が描き終わるまで待たされて
+//   フレームが止まるので、
+//     ・今のフレーム   : カーソル位置の 1 画素をコピーするだけ
+//     ・次のフレーム以降: GPU が終わったものだけを「待たずに」Map して受け取る
+//   という形にしている。そのためテクスチャを 3 枚用意して順番に使う。
+//------------------------------------------------------------------------------
+void CRenderTarget::CaptureCursorPixel()
+{
+    ID3D11Device*        device  = Renderer::GetDevice();
+    ID3D11DeviceContext* context = Renderer::GetDeviceContext();
+    if (!m_SwapChain || !m_RenderTargetView || device == nullptr || context == nullptr)
+    {
+        return;
+    }
+
+    // ---- 1. 前のフレームまでにコピーした結果のうち、GPU の処理が終わったものを受け取る ----
+    for (PixelReadback& rb : m_Readback)
+    {
+        if (!rb.pending)
+        {
+            continue;
+        }
+
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        const HRESULT hr = context->Map(rb.texture.Get(), 0, D3D11_MAP_READ,
+                                        D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
+        if (hr == DXGI_ERROR_WAS_STILL_DRAWING)
+        {
+            continue;   // まだ GPU が終わっていない（次のフレームでもう一度試す）
+        }
+
+        rb.pending = false;
+        if (FAILED(hr))
+        {
+            continue;
+        }
+
+        // B8G8R8A8 なので 4 バイト目がアルファ
+        const uint8_t* bgra  = static_cast<const uint8_t*>(mapped.pData);
+        const float    alpha = static_cast<float>(bgra[3]) / 255.0f;
+        context->Unmap(rb.texture.Get(), 0);
+
+        // 受け取る順番が前後しても、新しいフレームの結果だけを採用する
+        if (rb.frame > m_ResultFrame)
+        {
+            m_ResultFrame = rb.frame;
+            m_CursorAlpha = alpha;
+        }
+    }
+
+    // ---- 2. 今のカーソル位置（クライアント座標）----
+    ++m_CaptureFrame;
+
+    POINT pt{};
+    GetCursorPos(&pt);
+    ScreenToClient(m_hWnd, &pt);
+    m_CursorPos = pt;
+    m_CursorInside = (pt.x >= 0 && pt.y >= 0
+                   && pt.x < static_cast<LONG>(m_Width)
+                   && pt.y < static_cast<LONG>(m_Height));
+
+    if (!m_CursorInside)
+    {
+        // ウィンドウの外は「何も描かれていない」扱い（読み戻すまでもない）
+        m_CursorAlpha = 0.0f;
+        m_ResultFrame = m_CaptureFrame;
+        return;
+    }
+
+    // ---- 3. カーソル位置の 1 画素を、CPU から読めるテクスチャへコピーする ----
+    PixelReadback& rb = m_Readback[m_ReadbackNext];
+    m_ReadbackNext = (m_ReadbackNext + 1) % kReadbackCount;
+
+    if (!rb.texture)
+    {
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width              = 1;
+        desc.Height             = 1;
+        desc.MipLevels          = 1;
+        desc.ArraySize          = 1;
+        desc.Format             = DXGI_FORMAT_B8G8R8A8_UNORM;   // スワップチェーンと同じ
+        desc.SampleDesc.Count   = 1;
+        desc.SampleDesc.Quality = 0;
+        desc.Usage              = D3D11_USAGE_STAGING;          // CPU から読めるテクスチャ
+        desc.BindFlags          = 0;
+        desc.CPUAccessFlags     = D3D11_CPU_ACCESS_READ;
+        if (FAILED(device->CreateTexture2D(&desc, nullptr, rb.texture.GetAddressOf())))
+        {
+            return;
+        }
+    }
+
+    // 今描き終わったバックバッファ（RTV が指しているもの）から 1 画素だけコピー
+    ComPtr<ID3D11Resource> backBuffer;
+    m_RenderTargetView->GetResource(backBuffer.GetAddressOf());
+
+    D3D11_BOX box{};
+    box.left   = static_cast<UINT>(pt.x);
+    box.top    = static_cast<UINT>(pt.y);
+    box.front  = 0;
+    box.right  = box.left + 1;
+    box.bottom = box.top + 1;
+    box.back   = 1;
+    context->CopySubresourceRegion(rb.texture.Get(), 0, 0, 0, 0, backBuffer.Get(), 0, &box);
+
+    rb.pending = true;      // 結果は次のフレーム以降に受け取る
+    rb.frame   = m_CaptureFrame;
+}
+
+/**
+ * @brief 画素の読み戻し用テクスチャを解放します
+ */
+void CRenderTarget::ReleaseReadback()
+{
+    for (PixelReadback& rb : m_Readback)
+    {
+        rb.texture.Reset();
+        rb.pending = false;
+        rb.frame   = 0;
+    }
+    m_ReadbackNext = 0;
+    m_CaptureFrame = 0;
+    m_ResultFrame  = 0;
+    m_CursorAlpha  = 0.0f;
+    m_CursorInside = false;
+    m_CursorPos    = {};
 }

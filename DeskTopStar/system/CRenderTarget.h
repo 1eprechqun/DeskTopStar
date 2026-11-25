@@ -54,6 +54,32 @@ public:
      */
     void Present(UINT syncInterval);
 
+    /**
+     * @brief 描画先の大きさを変えます（ウィンドウの大きさが変わったときに呼ぶ）
+     * @param width  新しいクライアント領域の横幅
+     * @param height 新しいクライアント領域の縦幅
+     * @return 成功したら true（同じ大きさなら何もせず true）
+     * @details バックバッファと深度バッファを作り直すので、Renderer::Begin〜End の外で呼ぶこと。
+     *          DirectComposition の Visual は同じスワップチェーンを指したままなので、設定し直しは不要。
+     */
+    bool Resize(uint32_t width, uint32_t height);
+
+    // ---- カーソル位置の画素の読み戻し（手順7-2） ----------------------------------
+    /**
+     * @brief カーソル位置の 1 画素を読み戻します.
+     * @details 描き終わった後・Present の前に毎フレーム呼ぶ（Renderer::End が呼ぶ）。
+     *          今のフレームの画素はコピーだけしておき、GPU の処理が終わった過去のフレームの
+     *          結果を受け取る（GPU を待たないので、結果は 1〜2 フレーム遅れる）。
+     */
+    void CaptureCursorPixel();
+
+    /// カーソル位置の画素のアルファ（0〜1）。カーソルがクライアント領域の外なら 0
+    float GetCursorAlpha()      const { return m_CursorAlpha; }
+    /// 最後に調べたとき、カーソルがクライアント領域の中にあったか
+    bool  IsCursorInside()      const { return m_CursorInside; }
+    /// 最後に調べたカーソル位置（クライアント座標）
+    POINT GetCursorClientPos()  const { return m_CursorPos; }
+
     bool                    IsValid()              const { return m_SwapChain != nullptr; }
     HWND                    GetHWnd()              const { return m_hWnd; }
     uint32_t                GetWidth()             const { return m_Width; }
@@ -71,6 +97,8 @@ private:
     void ReleaseViews();
     /// コンポジション作成
 	bool CreateComposition();
+    /// 画素の読み戻し用テクスチャを解放する
+    void ReleaseReadback();
 
     HWND                            m_hWnd = nullptr;
     uint32_t                        m_Width = 0;
@@ -82,4 +110,22 @@ private:
     ComPtr<ID3D11RenderTargetView>  m_RenderTargetView;
     ComPtr<ID3D11DepthStencilView>  m_DepthStencilView;
     D3D11_VIEWPORT                  m_Viewport{};
+
+    // ---- カーソル位置の画素の読み戻し（手順7-2） ----
+    /// 読み戻し用テクスチャ 1 枚ぶん（GPU のコピーが終わるのを待たずに済むよう、複数を順番に使う）
+    struct PixelReadback
+    {
+        ComPtr<ID3D11Texture2D> texture;        ///< 1x1 の CPU 読み出し用テクスチャ
+        bool                    pending = false;///< コピーの結果を受け取っていない
+        uint64_t                frame   = 0;    ///< コピーしたフレームの番号
+    };
+    static constexpr int kReadbackCount = 3;
+
+    PixelReadback                   m_Readback[kReadbackCount];
+    int                             m_ReadbackNext  = 0;     ///< 次にコピーに使う番号
+    uint64_t                        m_CaptureFrame  = 0;     ///< CaptureCursorPixel を呼んだ回数
+    uint64_t                        m_ResultFrame   = 0;     ///< 今の結果がどのフレームのものか
+    float                           m_CursorAlpha   = 0.0f;
+    bool                            m_CursorInside  = false;
+    POINT                           m_CursorPos{};
 };

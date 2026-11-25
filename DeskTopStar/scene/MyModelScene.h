@@ -48,6 +48,19 @@ private:
 	/// ImGui の平行光源設定を Renderer（b4 の LightBuffer）へ送る。
 	void ApplyLight();
 
+	/// フリーカメラの設定値（m_freeCam）からカメラの位置・注視点・上方向を計算して m_camera へ反映する。
+	/// Debug では ImGui のパネルで値を変え、Release でも同じ値でカメラを置く。
+	void ApplyFreeCamera();
+
+	// ---- フリーカメラの設定値（Debug では ImGui から触る）--------------------
+	struct FreeCameraState {
+		float	elevation = -PI / 2.0f;				// 仰角
+		float	azimuth   = PI / 2.0f;				// 方位角
+		float	radius    = 500.0f;					// 注視点からの距離
+		Vector3	lookat    = { 0.0f, 0.0f, 0.0f };	// 注視点
+	};
+	FreeCameraState m_freeCam;
+
 	Camera m_camera;									// 固定カメラ
 	std::array<std::unique_ptr<Segment>,3> m_segments;	// ワールド軸表示用線分
 

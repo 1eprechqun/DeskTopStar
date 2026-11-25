@@ -94,11 +94,27 @@ public:
         return m_hInst;
     }
 
+    /**
+     * @brief 全体の表示モードを取得します.
+     * @details 新しいウィンドウはこのモードで生成する。
+     *          ※ 手順8で WindowManager に移す予定（それまでの仮置き）
+     */
+    static DisplayMode GetDisplayMode() {
+        return m_DisplayMode;
+    }
+
+    /**
+     * @brief 全体の表示モードを変更し、既存のウィンドウへ適用します.
+     * @details 今はメインウィンドウ 1 枚だけに適用する（手順8で全ウィンドウへ広げる）。
+     */
+    static void SetDisplayMode(DisplayMode mode);
+
 private:
     static HINSTANCE                m_hInst;        // インスタンスハンドル
     static std::unique_ptr<CWindow> m_MainWindow;   // メインウィンドウ
     static uint32_t                 m_Width;        // メインウィンドウの初期横幅
     static uint32_t                 m_Height;       // メインウィンドウの初期縦幅
+    static DisplayMode              m_DisplayMode;  // 全体の表示モード
 
     static bool InitApp();
     static void TermApp();

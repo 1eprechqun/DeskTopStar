@@ -4,12 +4,22 @@
 #include <cstdint>
 
 /**
- * @brief ウィンドウの表示モードです
+ * @brief 全体の表示モードです.
+ * @details アプリ全体で 1 つだけ持つ設定。ウィンドウは「全体モード＋自分のピン」から状態を決める。
  */
-enum class WindowMode
+enum class DisplayMode
 {
-    Normal,     ///< 通常のウィンドウ（枠・タイトルバーあり）
-    Companion,  ///< コンパニオン用（枠なし・最前面・タスクバーに出さない）※透過は後の工程
+    Topmost,    ///< 最前面モード：全ウィンドウが最前面・Alt+Tab とタスクバーに出ない
+    Windowed,   ///< ウィンドウモード：Alt+Tab とタスクバーに出る・最前面ではない（ピンありだけ最前面）
+};
+
+/**
+ * @brief ウィンドウの大きさを変えるときに、動かさない位置（基準）です.
+ */
+enum class ResizeAnchor
+{
+    TopLeft,    ///< 左上を固定（右と下へ伸び縮み）
+    TopCenter,  ///< 上端と横の中心を固定（左右へ同じだけ伸び縮み、下へ伸び縮み）
 };
 
 /**
@@ -17,17 +27,23 @@ enum class WindowMode
  */
 struct WindowDesc
 {
-    LPCTSTR    title = TEXT("");
-    uint32_t   width = 0;                    ///< クライアント領域の横幅
-    uint32_t   height = 0;                    ///< クライアント領域の縦幅
-    WindowMode mode = WindowMode::Normal;
-    bool       isMain = false;                ///< メインウィンドウか（閉じたらアプリを終了する）
-    bool       useImGui = false;                ///< ImGui にメッセージを渡すか
+    static constexpr int kAutoPos = INT32_MIN;  ///< 位置の自動指定（プライマリモニターの作業領域の中央）
+
+    LPCTSTR     title    = TEXT("");
+    uint32_t    width    = 0;                    ///< クライアント領域の横幅
+    uint32_t    height   = 0;                    ///< クライアント領域の縦幅
+    int         x        = kAutoPos;             ///< 左上の位置（スクリーン座標）
+    int         y        = kAutoPos;
+    DisplayMode mode     = DisplayMode::Windowed;///< 生成時の全体モード（呼び出し側が現在の全体モードを渡す）
+    bool        pinned   = false;                ///< 生成時のピン状態
+    bool        isMain   = false;                ///< メインウィンドウか（閉じたらアプリを終了する）
+    bool        useImGui = false;                ///< ImGui にメッセージを渡すか
 };
 
 /**
  * @brief ウィンドウ1枚を表すクラスです
  * @details GWLP_USERDATA に this を保存するため、コピーとムーブは禁止しています。
+ *          枠・タイトルバーは持たない（どちらのモードも WS_POPUP）。
  */
 class CWindow
 {
@@ -47,23 +63,82 @@ public:
     bool Create(HINSTANCE hInst, const WindowDesc& desc);
     void Destroy();
 
-    HWND       GetHWnd()   const { return m_hWnd; }
-    uint32_t   GetWidth()  const { return m_Width; }
-    uint32_t   GetHeight() const { return m_Height; }
-    WindowMode GetMode()   const { return m_Mode; }
-    bool       IsMain()    const { return m_IsMain; }
-    bool       IsAlive()   const { return m_hWnd != nullptr; }
+    // ---- 表示状態（全体モード＋ピン） ------------------------------------------
+    /// 全体モードを設定して状態を適用する（全体モードが変わったときに呼ばれる）
+    void SetDisplayMode(DisplayMode mode);
+    /// ピンを設定して状態を適用する
+    void SetPinned(bool pinned);
+
+    // ---- クリックの通し方 --------------------------------------------------------
+    /// WS_EX_LAYERED の付け外し（クリックを下に通すために必要な前提のスタイル）.
+    /// 生成時に付けるので、通常は呼ぶ必要はない
+    void SetLayered(bool enable);
+    /// WS_EX_TRANSPARENT の付け外し.
+    /// 付けるとマウスがこのウィンドウを素通りして、下のウィンドウに届く（WS_EX_LAYERED と組み合わせたときだけ効く）
+    void SetClickThrough(bool enable);
+
+    // ---- 描画部分の判定とクリックの自動切り替え（手順7-3） ------------------------
+    /// 毎フレーム呼ぶ。カーソル位置の画素（CRenderTarget が読み戻した結果）から
+    /// 「描画部分の上にいるか」を判定し、クリックを受け取るか下へ通すかを切り替える
+    void UpdateHitTest(bool cursorInside, float cursorAlpha);
+    /// 最後の判定で、カーソルが描画部分の上にあったか
+    bool  IsCursorOnDrawn()      const { return m_CursorOnDrawn; }
+    /// 「描画部分」とみなすアルファのしきい値（0〜1）
+    void  SetHitAlphaThreshold(float threshold) { m_HitAlphaThreshold = threshold; }
+    float GetHitAlphaThreshold() const { return m_HitAlphaThreshold; }
+    /// 自動切り替えの有効・無効（Debug 用。無効にすると常にクリックを受け取る）
+    void  SetAutoClickThrough(bool enable);
+    bool  IsAutoClickThrough()   const { return m_AutoClickThrough; }
+
+    // ---- 大きさの変更 ----------------------------------------------------------
+    /// クライアント領域の大きさを変える。anchor の位置は動かさない
+    /// @details 実際のサイズは WM_SIZE で m_Width / m_Height に入る。
+    ///          描画先（スワップチェーン）は、描画の前にサイズの違いを見て合わせる（game.cpp）
+    bool ResizeClient(uint32_t width, uint32_t height, ResizeAnchor anchor);
+
+    HWND        GetHWnd()        const { return m_hWnd; }
+    uint32_t    GetWidth()       const { return m_Width; }
+    uint32_t    GetHeight()      const { return m_Height; }
+    DisplayMode GetDisplayMode() const { return m_Mode; }
+    bool        IsPinned()       const { return m_Pinned; }
+    bool        IsLayered()      const { return m_Layered; }
+    bool        IsClickThrough() const { return m_ClickThrough; }
+    bool        IsMain()         const { return m_IsMain; }
+    bool        IsAlive()        const { return m_hWnd != nullptr; }
+
+    /// 実際に最前面に置かれる条件：最前面モード、またはピンあり
+    bool IsTopmostEffective() const { return m_Mode == DisplayMode::Topmost || m_Pinned; }
 
 private:
     static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp);   // 入口（static）
     LRESULT HandleMessage(UINT msg, WPARAM wp, LPARAM lp);                       // 実処理（インスタンス）
 
-    static void GetStyle(WindowMode mode, DWORD& style, DWORD& exStyle);
+    /// 全体モードとピンから、スタイル・拡張スタイルを計算する
+    static void CalcStyle(DisplayMode mode, bool pinned, DWORD& style, DWORD& exStyle);
 
-    HWND       m_hWnd = nullptr;
-    uint32_t   m_Width = 0;
-    uint32_t   m_Height = 0;
-    WindowMode m_Mode = WindowMode::Normal;
-    bool       m_IsMain = false;
-    bool       m_UseImGui = false;
+    /// 「全体モード＋ピン」から実際の状態（Alt+Tab・タスクバー表示、最前面）を適用する.
+    /// モード変更・ピン変更のどちらもこの 1 つの関数を通す.
+    void ApplyState();
+
+    /// 透明な部分にカーソルがあっても、クリックを受け取り続ける条件.
+    /// （このウィンドウがマウスをキャプチャ中・ボタンを押したまま、など。7-4 / 7-6 で条件を足す）
+    bool ShouldKeepReceiving() const;
+
+    /// 透明な部分に出てから、クリックを下に通すまでのフレーム数（縁でのちらつき防止）
+    static constexpr int kPassThroughDelayFrames = 3;
+
+    HWND        m_hWnd     = nullptr;
+    uint32_t    m_Width    = 0;
+    uint32_t    m_Height   = 0;
+    DisplayMode m_Mode     = DisplayMode::Windowed;
+    bool        m_Pinned   = false;
+    bool        m_Layered      = false;  // WS_EX_LAYERED が付いているか
+    bool        m_ClickThrough = false;  // WS_EX_TRANSPARENT が付いているか
+
+    float       m_HitAlphaThreshold = 0.1f;  // 「描画部分」とみなすアルファ
+    bool        m_CursorOnDrawn     = false; // 最後の判定でカーソルが描画部分の上にあったか
+    bool        m_AutoClickThrough  = true;  // クリックの自動切り替えを行うか
+    int         m_OffDrawnFrames    = 0;     // 描画部分から外れて何フレームたったか
+    bool        m_IsMain   = false;
+    bool        m_UseImGui = false;
 };

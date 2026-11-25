@@ -19,6 +19,7 @@
 #include	"../system/commontypes.h"
 #include	"../system/imgui/imgui.h"
 #include	"../system/DebugUI.h"
+#include	"../system/DebugConfig.h"
 #include	"../system/SphereDrawer.h"
 #include	"../system/LineDrawer.h"
 #include	"../system/CPolar3D.h"
@@ -264,10 +265,12 @@ void MymodelScene::update(uint64_t deltatime)
 //------------------------------------------------------------------------------
 void MymodelScene::draw(uint64_t deltatime)
 {
+	// カメラ位置はフリーカメラの設定値から決める（Debug / Release 共通）
+	ApplyFreeCamera();
 	m_camera.Draw();
 
-	// ワールド軸（原点・黒）
-	if (m_showAxis) {
+	// ワールド軸（原点・黒）。デバッグ用の描画なので Release では描かない
+	if (USE_DEBUG_UI && m_showAxis) {
 		const Matrix4x4 identity = Matrix4x4::Identity;
 		for (std::size_t i = 0; i < m_segments.size(); ++i) {
 			m_segments[i]->SetWidth(2);
@@ -802,30 +805,27 @@ void MymodelScene::DebugFreeCamera()
 	const float H = static_cast<float>(Application::GetHeight());
 	BeginFixedWindow("Free Camera", 10.0f, H - 230.0f, 340.0f, 220.0f);
 
-	static struct {
-		bool initialized = false;
-		float elevation = -PI / 2.0f;
-		float azimuth = PI / 2.0f;
-		float radius = 500.0f;
-		Vector3 lookat = { 0.0f, 0.0f, 0.0f };
-		Vector3 up = { 0.0f, 1.0f, 0.0f };
-	} s_camState;
+	// UIの描画と入力受付（値を変えるだけ。カメラへの反映は draw() の ApplyFreeCamera() で行う）
+	ImGui::SliderFloat("Radius", &m_freeCam.radius, 1.0f, 1000.0f);
+	ImGui::SliderFloat("Elevation", &m_freeCam.elevation, -PI, PI);
+	ImGui::SliderFloat("Azimuth", &m_freeCam.azimuth, -PI, PI);
+	ImGui::SliderFloat3("Lookat", &m_freeCam.lookat.x, -200.0f, 200.0f);
 
-	// UIの描画と入力受付
-	ImGui::SliderFloat("Radius", &s_camState.radius, 1.0f, 1000.0f);
-	ImGui::SliderFloat("Elevation", &s_camState.elevation, -PI, PI);
-	ImGui::SliderFloat("Azimuth", &s_camState.azimuth, -PI, PI);
-	ImGui::SliderFloat3("Lookat", &s_camState.lookat.x, -200.0f, 200.0f);
+	ImGui::End();
+}
 
+//------------------------------------------------------------------------------
+// フリーカメラの設定値をカメラへ反映（Debug / Release 共通。毎フレーム draw() から呼ぶ）
+//------------------------------------------------------------------------------
+void MymodelScene::ApplyFreeCamera()
+{
 	// 極座標 → デカルト座標へ変換してカメラへ反映
-	const CPolor3D polar(s_camState.radius, s_camState.elevation, s_camState.azimuth);
-	const Vector3 target = s_camState.lookat;
+	const CPolor3D polar(m_freeCam.radius, m_freeCam.elevation, m_freeCam.azimuth);
+	const Vector3 target = m_freeCam.lookat;
 
 	m_camera.SetPosition(polar.ToCartesian() + target);
 	m_camera.SetLookat(target);
 
-	const CPolor3D up(s_camState.radius, s_camState.elevation + PI / 2.0f, s_camState.azimuth);
+	const CPolor3D up(m_freeCam.radius, m_freeCam.elevation + PI / 2.0f, m_freeCam.azimuth);
 	m_camera.SetUP(up.ToCartesian());
-
-	ImGui::End();
 }

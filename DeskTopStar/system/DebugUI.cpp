@@ -4,7 +4,7 @@ std::vector<std::function<void(void)>> DebugUI::m_debugfunction;
 
 void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context) 
 {
-
+#if USE_DEBUG_UI
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -35,21 +35,35 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     // Setup Platform/Renderer backends
     ImGui_ImplWin32_Init(Application::GetWindow());
     ImGui_ImplDX11_Init(device, context);
+#else
+    // Release：ImGui のコンテキストを作らない
+    (void)device;
+    (void)context;
+#endif
 }
 
 void DebugUI::DisposeUI() {
+#if USE_DEBUG_UI
     // Cleanup
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
+#endif
+    m_debugfunction.clear();
 }
 
 // デバッグ表示関数の登録
 void DebugUI::RedistDebugFunction(std::function<void(void)> f) {
+#if USE_DEBUG_UI
     m_debugfunction.push_back(std::move(f));
+#else
+    // Release：登録しない（デバッグ関数の中の ImGui 呼び出しが実行されないようにする）
+    (void)f;
+#endif
 }
 
 void DebugUI::Render() {
+#if USE_DEBUG_UI
     // ImGuiの新しいフレームを開始
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
@@ -71,4 +85,5 @@ void DebugUI::Render() {
     // フレームのレンダリングを完了
     ImGui::Render();
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+#endif
 }

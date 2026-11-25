@@ -4,14 +4,20 @@
 #include <vector>
 #include <functional>
 #include "../Application.h"
+#include "DebugConfig.h"
 
 #include "imGui/imgui.h"
 #include "imgui/imgui_impl_dx11.h"
 #include "imgui/imgui_impl_win32.h"
 
+// デバッグ UI（ImGui）
+//   USE_DEBUG_UI が 0（Release）のときは、すべての関数が何もしない。
+//   ImGui のコンテキストも作らないので、ImGui の描画・入力・imgui.ini の作成は一切行われない。
 class DebugUI {
     static std::vector<std::function<void(void)>> m_debugfunction;
 public:
+    // デバッグ UI が有効か（Debug で true、Release で false）
+    static constexpr bool IsEnabled() { return USE_DEBUG_UI != 0; }
 
     static void Init(ID3D11Device* device, ID3D11DeviceContext* context);
 

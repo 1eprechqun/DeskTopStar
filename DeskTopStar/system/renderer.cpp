@@ -253,10 +253,14 @@ void Renderer::Begin(CRenderTarget& target)
  * @param target Begin に渡した描画先です。
  *
  * @details
+ * Present の前に、カーソル位置の画素を読み戻します（描画部分の判定用）。
  * Presentでバックバッファとフロントバッファを入れ替えます。
  */
 void Renderer::End(CRenderTarget& target)
 {
+    // カーソル位置の 1 画素を読み戻しておく（描き終わった後・Present の前。手順7-2）
+    target.CaptureCursorPixel();
+
     target.Present(1);
 
     m_CurrentTarget = nullptr;

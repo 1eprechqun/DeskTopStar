@@ -10,12 +10,111 @@
 #include	"system/scenemanager.h"
 #include	"fpscontrol.h"
 #include	"system/inputmanager.h"
+#include	"system/DebugConfig.h"
+#if USE_DEBUG_UI
+#include	"system/imgui/imgui.h"
+#endif
 
 namespace
 {
 	// メインウィンドウの描画先（スワップチェーン等）
 	// ※ 今はメインウィンドウ 1 枚分だけ。ウィンドウ管理を作る工程でウィンドウごとに持つ形へ移す
 	std::unique_ptr<CRenderTarget> g_mainTarget;
+
+	// ウィンドウの大きさが変わっていたら、描画先（スワップチェーン）を合わせる.
+	//   ウィンドウ側（WM_SIZE）では描画先に触らず、描画の直前にまとめて合わせる.
+	//   こうすると描画の途中でバックバッファが作り直されることがない.
+	void SyncTargetSize(const CWindow& window, CRenderTarget& target)
+	{
+		if (window.GetWidth() != target.GetWidth() || window.GetHeight() != target.GetHeight())
+		{
+			target.Resize(window.GetWidth(), window.GetHeight());
+		}
+	}
+
+#if USE_DEBUG_UI
+	// 手順6の確認用パネル（Debug のみ）：全体モード・ピン・大きさの変更を試す
+	//   ※ このファイルは Shift_JIS なので、ImGui に渡す文字列は英語にしてある
+	void DebugWindowPanel()
+	{
+		CWindow* window = Application::GetMainWindow();
+		if (window == nullptr || !window->IsAlive())
+		{
+			return;
+		}
+
+		ImGui::SetNextWindowPos(ImVec2(450.0f, 120.0f), ImGuiCond_FirstUseEver);
+		ImGui::Begin("Window (step6)");
+
+		// ---- 全体モード ----
+		const bool topmostMode = (Application::GetDisplayMode() == DisplayMode::Topmost);
+		ImGui::Text("Display mode");
+		if (ImGui::RadioButton("Topmost", topmostMode))   { Application::SetDisplayMode(DisplayMode::Topmost); }
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Windowed", !topmostMode)) { Application::SetDisplayMode(DisplayMode::Windowed); }
+
+		// ---- ピン ----
+		bool pinned = window->IsPinned();
+		if (ImGui::Checkbox("Pin", &pinned)) { window->SetPinned(pinned); }
+		ImGui::Text("Topmost now: %s", window->IsTopmostEffective() ? "yes" : "no");
+
+		// ---- 大きさの変更 ----
+		ImGui::Separator();
+		ImGui::Text("Client : %u x %u", window->GetWidth(), window->GetHeight());
+		ImGui::Text("Target : %u x %u", g_mainTarget->GetWidth(), g_mainTarget->GetHeight());
+		static int s_size[2] = { 960, 720 };
+		ImGui::InputInt2("New size", s_size);
+		if (ImGui::Button("Resize (top-center)"))
+		{
+			window->ResizeClient(static_cast<uint32_t>(s_size[0]), static_cast<uint32_t>(s_size[1]), ResizeAnchor::TopCenter);
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Resize (top-left)"))
+		{
+			window->ResizeClient(static_cast<uint32_t>(s_size[0]), static_cast<uint32_t>(s_size[1]), ResizeAnchor::TopLeft);
+		}
+
+		// ---- 手順7-2/7-3：描画部分の判定とクリックの通し方 ----
+		ImGui::Separator();
+		ImGui::Text("Hit test / click-through (step7)");
+		const POINT cursor = g_mainTarget->GetCursorClientPos();
+		ImGui::Text("Cursor : %ld, %ld (%s)", cursor.x, cursor.y,
+			g_mainTarget->IsCursorInside() ? "inside" : "outside");
+		ImGui::Text("Alpha  : %.3f", g_mainTarget->GetCursorAlpha());
+
+		float threshold = window->GetHitAlphaThreshold();
+		if (ImGui::SliderFloat("Alpha threshold", &threshold, 0.01f, 1.0f, "%.2f"))
+		{
+			window->SetHitAlphaThreshold(threshold);
+		}
+
+		const bool onDrawn = window->IsCursorOnDrawn();
+		ImGui::TextColored(onDrawn ? ImVec4(0.3f, 1.0f, 0.3f, 1.0f) : ImVec4(1.0f, 0.5f, 0.5f, 1.0f),
+			"On drawn part: %s", onDrawn ? "YES" : "no");
+
+		// 自動切り替えを止めると、常にクリックを受け取る（Debug での確認用）
+		bool autoClickThrough = window->IsAutoClickThrough();
+		if (ImGui::Checkbox("Auto click-through", &autoClickThrough))
+		{
+			window->SetAutoClickThrough(autoClickThrough);
+		}
+
+		// 実際にウィンドウに付いている拡張スタイル（確認用）
+		const LONG_PTR ex = GetWindowLongPtr(window->GetHWnd(), GWL_EXSTYLE);
+		ImGui::Text("ExStyle  LAYERED:%s  TRANSPARENT:%s",
+			(ex & WS_EX_LAYERED) ? "on" : "off",
+			(ex & WS_EX_TRANSPARENT) ? "on" : "off");
+
+		// ---- 閉じる（枠がないため、手順7でボタンができるまでの代わり）----
+		ImGui::Separator();
+		if (ImGui::Button("Close window"))
+		{
+			PostMessage(window->GetHWnd(), WM_CLOSE, 0, 0);
+		}
+
+		ImGui::End();
+	}
+#endif
 }
 
 void gameinit() 
@@ -38,6 +137,9 @@ void gameinit()
 
 	// デバッグUIの初期化
 	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
+#if USE_DEBUG_UI
+	DebugUI::RedistDebugFunction([]() { DebugWindowPanel(); });
+#endif
 
 	// シーンマネージャの初期化
 	SceneManager::Init();
@@ -58,6 +160,12 @@ void gameupdate(uint64_t deltatime)
 
 void gamedraw(uint64_t deltatime) 
 {
+	// ウィンドウの大きさが変わっていたら描画先を合わせる（Begin より前に行う）
+	if (const CWindow* window = Application::GetMainWindow(); window && window->IsAlive())
+	{
+		SyncTargetSize(*window, *g_mainTarget);
+	}
+
 	// レンダリング前処理
 	Renderer::Begin(*g_mainTarget);
 
@@ -69,6 +177,13 @@ void gamedraw(uint64_t deltatime)
 
 	// レンダリング後処理
 	Renderer::End(*g_mainTarget);
+
+	// 読み戻したカーソル位置の画素から、クリックを受け取るか下へ通すかを切り替える（手順7-3）
+	//   ※ 手順10でウィンドウ管理のループへ移し、ウィンドウごとに行う
+	if (CWindow* window = Application::GetMainWindow(); window && window->IsAlive())
+	{
+		window->UpdateHitTest(g_mainTarget->IsCursorInside(), g_mainTarget->GetCursorAlpha());
+	}
 }
 
 void gamedispose() 
