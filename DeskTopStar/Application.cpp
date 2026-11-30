@@ -12,7 +12,7 @@
 //-----------------------------------------------------------------------------
 // Constant Values.
 //-----------------------------------------------------------------------------
-constexpr auto WindowName = TEXT("2026 GM31 ひな形window");        //!< メインウィンドウ名.
+constexpr auto WindowName = TEXT("2026 GM31 ひな形window");        //!< メインウィンドウ名。
 
 //-----------------------------------------------------------------------------
 // Class Static
@@ -74,34 +74,34 @@ void Application::Run()
  */
 bool Application::InitApp()
 {
-    // ウィンドウの初期化.
+    // ウィンドウの初期化。
     if (!InitWnd())
     {
         return false;
     }
 
-    // 正常終了.
+    // 正常終了。
     return true;
 }
 
 /**
- * @brief アプリケーションの終了処理を行います.
+ * @brief アプリケーションの終了処理を行います。
  * @details ウィンドウの終了処理が含まれます。
  */
 void Application::TermApp()
 {
-    // ウィンドウの終了処理.
+    // ウィンドウの終了処理。
     TermWnd();
 }
 
 /**
- * @brief ウィンドウを初期化します.
+ * @brief ウィンドウを初期化します。
  * @return 初期化に成功した場合にtrueを返します。
  * @details ウィンドウクラスの登録とメインウィンドウの生成を CWindow に任せます。
  */
 bool Application::InitWnd()
 {
-    // インスタンスハンドルを取得.
+    // インスタンスハンドルを取得。
     auto hInst = GetModuleHandle(nullptr);
     if (hInst == nullptr)
     {
@@ -117,7 +117,7 @@ bool Application::InitWnd()
         return false;
     }
 
-    // メインウィンドウの設定.
+    // メインウィンドウの設定。
     WindowDesc desc{};
     desc.title    = WindowName;
     desc.width    = m_Width;
@@ -184,7 +184,7 @@ void Application::MainLoop()
 }
 
 /**
- * @brief 全体の表示モードを変更し、既存のウィンドウへ適用します.
+ * @brief 全体の表示モードを変更し、既存のウィンドウへ適用します。
  */
 void Application::SetDisplayMode(DisplayMode mode)
 {

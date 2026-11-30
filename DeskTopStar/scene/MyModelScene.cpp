@@ -89,17 +89,17 @@ namespace {
 	constexpr const char* SHADER_KEY_PBR = "Shader3D_PBR";
 
 	//--------------------------------------------------------------------------
-	// 画面内の決まった位置に固定したウィンドウを開く。
-	// 移動・リサイズ・折りたたみ不可（必ず ImGui::End() とペアで使うこと）。
+	// パネル（ImGui のウィンドウ）を開く。必ず ImGui::End() とペアで使うこと。
+	// 位置と大きさは初回だけ指定し、あとは自由に移動・リサイズ・ドッキングできる。
+	// ウィンドウの外へ出すこともできる（マルチビューポート）。
+	// 2 回目以降の起動では、imgui.ini に保存された位置と大きさが使われる。
 	//--------------------------------------------------------------------------
-	void BeginFixedWindow(const char* title, float x, float y, float w, float h)
+	void BeginPanelWindow(const char* title, float x, float y, float w, float h)
 	{
 		const ImGuiViewport* vp = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + x, vp->WorkPos.y + y), ImGuiCond_Always);
-		ImGui::SetNextWindowSize(ImVec2(w, h), ImGuiCond_Always);
-		ImGui::Begin(title, nullptr,
-					 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
-					 ImGuiWindowFlags_NoCollapse);
+		ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + x, vp->WorkPos.y + y), ImGuiCond_FirstUseEver);
+		ImGui::SetNextWindowSize(ImVec2(w, h), ImGuiCond_FirstUseEver);
+		ImGui::Begin(title);
 	}
 
 
@@ -155,7 +155,7 @@ void MymodelScene::init()
 	// 平行光源を ImGui の初期値で Renderer（b4）と同期させておく
 	ApplyLight();
 
-	// デバッグUIの登録。全パネルを画面内の固定位置に置く。
+	// デバッグUIの登録。各パネルは初回だけ次の位置に置き、あとは自由に動かせる。
 	//   左上: モデル読み込み / 左下: フリーカメラ / 右: マテリアル編集
 	//   （関節パネルは使いづらいためカット。戻すなら DebugJoint() を足す）
 	DebugUI::RedistDebugFunction([this]() {
@@ -327,9 +327,9 @@ void MymodelScene::dispose()
 //------------------------------------------------------------------------------
 void MymodelScene::DebugModel()
 {
-	// 画面左上に固定。下のフリーカメラパネルとの間に 10px の隙間を空ける。
+	// 初回は画面左上に置く。下のフリーカメラパネルとの間に 10px の隙間を空ける。
 	const float H = static_cast<float>(Application::GetHeight());
-	BeginFixedWindow("Model Load", 10.0f, 10.0f, 400.0f, H - 250.0f);
+	BeginPanelWindow("Model Load", 10.0f, 10.0f, 400.0f, H - 250.0f);
 
 	// ---- モデル選択 --------------------------------------------------------
 	static int selected = 0;
@@ -411,7 +411,7 @@ void MymodelScene::DebugModel()
 }
 
 //------------------------------------------------------------------------------
-// マテリアル編集パネル（画面右に固定）
+// マテリアル編集パネル（初回は画面右に置く）
 //
 //  マテリアル単位で PBR パラメータを修正し、.gmdl へ保存できる。
 //------------------------------------------------------------------------------
@@ -419,7 +419,7 @@ void MymodelScene::DebugMaterial()
 {
 	const float W = static_cast<float>(Application::GetWidth());
 	const float H = static_cast<float>(Application::GetHeight());
-	BeginFixedWindow("Material (PBR)", W - 370.0f, 10.0f, 360.0f, H - 20.0f);
+	BeginPanelWindow("Material (PBR)", W - 370.0f, 10.0f, 360.0f, H - 20.0f);
 
 	ImGui::Checkbox("Use PBR shader", &m_usePbr);
 	if (m_renderer) {
@@ -801,9 +801,9 @@ bool MymodelScene::SavePbrMaterials()
 //------------------------------------------------------------------------------
 void MymodelScene::DebugFreeCamera()
 {
-	// 画面左下に固定
+	// 初回は画面左下に置く。
 	const float H = static_cast<float>(Application::GetHeight());
-	BeginFixedWindow("Free Camera", 10.0f, H - 230.0f, 340.0f, 220.0f);
+	BeginPanelWindow("Free Camera", 10.0f, H - 230.0f, 340.0f, 220.0f);
 
 	// UIの描画と入力受付（値を変えるだけ。カメラへの反映は draw() の ApplyFreeCamera() で行う）
 	ImGui::SliderFloat("Radius", &m_freeCam.radius, 1.0f, 1000.0f);

@@ -49,7 +49,7 @@ public:
     void Dispose();
 
     /**
-     * @brief バックバッファを画面に表示します.
+     * @brief バックバッファを画面に表示します。
      * @param syncInterval 0 なら垂直同期を待たない、1 なら待つ
      */
     void Present(UINT syncInterval);
@@ -64,9 +64,9 @@ public:
      */
     bool Resize(uint32_t width, uint32_t height);
 
-    // ---- カーソル位置の画素の読み戻し（手順7-2） ----------------------------------
+    // ---- カーソル位置の画素の読み戻し -------------------------------------------
     /**
-     * @brief カーソル位置の 1 画素を読み戻します.
+     * @brief カーソル位置の 1 画素を読み戻します。
      * @details 描き終わった後・Present の前に毎フレーム呼ぶ（Renderer::End が呼ぶ）。
      *          今のフレームの画素はコピーだけしておき、GPU の処理が終わった過去のフレームの
      *          結果を受け取る（GPU を待たないので、結果は 1〜2 フレーム遅れる）。
@@ -111,7 +111,7 @@ private:
     ComPtr<ID3D11DepthStencilView>  m_DepthStencilView;
     D3D11_VIEWPORT                  m_Viewport{};
 
-    // ---- カーソル位置の画素の読み戻し（手順7-2） ----
+    // ---- カーソル位置の画素の読み戻し ----
     /// 読み戻し用テクスチャ 1 枚ぶん（GPU のコピーが終わるのを待たずに済むよう、複数を順番に使う）
     struct PixelReadback
     {

@@ -5,7 +5,7 @@
 #include <functional>
 
 /**
- * @brief 全体の表示モードです.
+ * @brief 全体の表示モードです。
  * @details アプリ全体で 1 つだけ持つ設定。ウィンドウは「全体モード＋自分のピン」から状態を決める。
  */
 enum class DisplayMode
@@ -15,7 +15,7 @@ enum class DisplayMode
 };
 
 /**
- * @brief ウィンドウの大きさを変えるときに、動かさない位置（基準）です.
+ * @brief ウィンドウの大きさを変えるときに、動かさない位置（基準）です。
  */
 enum class ResizeAnchor
 {
@@ -24,7 +24,7 @@ enum class ResizeAnchor
 };
 
 /**
- * @brief ウィンドウ生成時の設定です.
+ * @brief ウィンドウ生成時の設定です。
  */
 struct WindowDesc
 {
@@ -71,14 +71,14 @@ public:
     void SetPinned(bool pinned);
 
     // ---- クリックの通し方 --------------------------------------------------------
-    /// WS_EX_LAYERED の付け外し（クリックを下に通すために必要な前提のスタイル）.
+    /// WS_EX_LAYERED の付け外し（クリックを下に通すために必要な前提のスタイル）。
     /// 生成時に付けるので、通常は呼ぶ必要はない
     void SetLayered(bool enable);
-    /// WS_EX_TRANSPARENT の付け外し.
+    /// WS_EX_TRANSPARENT の付け外し。
     /// 付けるとマウスがこのウィンドウを素通りして、下のウィンドウに届く（WS_EX_LAYERED と組み合わせたときだけ効く）
     void SetClickThrough(bool enable);
 
-    // ---- 描画部分の判定とクリックの自動切り替え（手順7-3） ------------------------
+    // ---- 描画部分の判定とクリックの自動切り替え ------------------------------------
     /// 毎フレーム呼ぶ。カーソル位置の画素（CRenderTarget が読み戻した結果）から
     /// 「描画部分の上にいるか」を判定し、クリックを受け取るか下へ通すかを切り替える
     void UpdateHitTest(bool cursorInside, float cursorAlpha);
@@ -91,7 +91,7 @@ public:
     void  SetAutoClickThrough(bool enable);
     bool  IsAutoClickThrough()   const { return m_AutoClickThrough; }
 
-    // ---- マウス操作：ドラッグでの移動と右クリック（手順7-4） ----------------------
+    // ---- マウス操作：ドラッグでの移動と右クリック ----------------------------------
     /// 位置ロック。ロック中はドラッグで動かない
     /// （大きさの変更や本設定画面への切り替えなど、プログラムからの移動は行う）
     void SetPositionLocked(bool locked) { m_PositionLocked = locked; }
@@ -129,12 +129,12 @@ private:
     /// 全体モードとピンから、スタイル・拡張スタイルを計算する
     static void CalcStyle(DisplayMode mode, bool pinned, DWORD& style, DWORD& exStyle);
 
-    /// 「全体モード＋ピン」から実際の状態（Alt+Tab・タスクバー表示、最前面）を適用する.
-    /// モード変更・ピン変更のどちらもこの 1 つの関数を通す.
+    /// 「全体モード＋ピン」から実際の状態（Alt+Tab・タスクバー表示、最前面）を適用する。
+    /// モード変更・ピン変更のどちらもこの 1 つの関数を通す。
     void ApplyState();
 
-    /// 透明な部分にカーソルがあっても、クリックを受け取り続ける条件.
-    /// （このウィンドウがマウスをキャプチャ中・ボタンを押したまま、など。7-4 / 7-6 で条件を足す）
+    /// 透明な部分にカーソルがあっても、クリックを受け取り続ける条件。
+    /// （このウィンドウがマウスをキャプチャ中・ボタンを押したまま、など。メインウィンドウのボタンを作るときに条件を足す）
     bool ShouldKeepReceiving() const;
 
     /// 透明な部分に出てから、クリックを下に通すまでのフレーム数（縁でのちらつき防止）
@@ -148,7 +148,7 @@ private:
         Dragging,   ///< 一定以上動いたので、ウィンドウを移動中
     };
 
-    // マウスのメッセージ処理（手順7-4）
+    // マウスのメッセージ処理
     void OnLButtonDown();
     void OnMouseMove();
     void OnLButtonUp();

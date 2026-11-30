@@ -8,7 +8,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 namespace
 {
-    constexpr auto ClassName = TEXT("2026 GM31 ひな形");   //!< ウィンドウクラス名.
+    constexpr auto ClassName = TEXT("2026 GM31 ひな形");   //!< ウィンドウクラス名。
 
     /// モードで付け外しする拡張スタイル（Alt+Tab・タスクバーへの出し方）
     constexpr DWORD kModeExStyleMask = WS_EX_TOOLWINDOW | WS_EX_APPWINDOW;
@@ -60,11 +60,11 @@ void CWindow::CalcStyle(DisplayMode mode, bool pinned, DWORD& style, DWORD& exSt
         exStyle |= WS_EX_TOPMOST;
     }
 
-    // 透過は DirectComposition で行うため、GDI の描画面を持たせない.
-    // ※ 作成後に付け外しできないので、どのモードでも必ず付ける.
+    // 透過は DirectComposition で行うため、GDI の描画面を持たせない。
+    // ※ 作成後に付け外しできないので、どのモードでも必ず付ける。
     exStyle |= WS_EX_NOREDIRECTIONBITMAP;
 
-    // クリックを下に通す（WS_EX_TRANSPARENT）ための前提. 常に付けておく（手順7-1 で確認済み）.
+    // クリックを下に通す（WS_EX_TRANSPARENT）ための前提。常に付けておく（DirectComposition の表示と組み合わせて崩れないことは確認済み）。
     // ※ 付けたウィンドウは SetLayeredWindowAttributes を呼ぶまで表示されない（Create で呼ぶ）
     exStyle |= WS_EX_LAYERED;
 }
@@ -86,7 +86,7 @@ bool CWindow::Create(HINSTANCE hInst, const WindowDesc& desc)
     DWORD style = 0, exStyle = 0;
     CalcStyle(m_Mode, m_Pinned, style, exStyle);
 
-    // クライアントサイズからウィンドウ全体のサイズを計算（枠なしなので同じ大きさになる）.
+    // クライアントサイズからウィンドウ全体のサイズを計算（枠なしなので同じ大きさになる）。
     RECT rc = { 0, 0, static_cast<LONG>(m_Width), static_cast<LONG>(m_Height) };
     AdjustWindowRectEx(&rc, style, FALSE, exStyle);
     const int windowW = rc.right - rc.left;
@@ -104,8 +104,8 @@ bool CWindow::Create(HINSTANCE hInst, const WindowDesc& desc)
         if (y == WindowDesc::kAutoPos) { y = work.top + ((work.bottom - work.top) - windowH) / 2; }
     }
 
-    // 最後の引数に this を渡す → WndProc の WM_NCCREATE で受け取る.
-    // ※ m_hWnd は WM_NCCREATE の中で設定される.
+    // 最後の引数に this を渡す → WndProc の WM_NCCREATE で受け取る。
+    // ※ m_hWnd は WM_NCCREATE の中で設定される。
     HWND hWnd = CreateWindowEx(
         exStyle,
         ClassName,
@@ -214,9 +214,9 @@ void CWindow::ApplyState()
 //------------------------------------------------------------------------------
 // クリックの通し方
 //   ・WS_EX_LAYERED    : クリックを下に通すための前提。生成時から常に付けておく
-//                        （DirectComposition の表示と組み合わせて崩れないことは手順7-1 で確認済み）
+//                        （DirectComposition の表示と組み合わせて崩れないことは確認済み）
 //   ・WS_EX_TRANSPARENT: マウスがこのウィンドウを素通りする（LAYERED と組み合わせたときだけ）
-//   ApplyState はこの 2 つのビットを変えないので、モード・ピンの切り替えと共存できる.
+//   ApplyState はこの 2 つのビットを変えないので、モード・ピンの切り替えと共存できる。
 //------------------------------------------------------------------------------
 void CWindow::SetLayered(bool enable)
 {
@@ -267,7 +267,7 @@ void CWindow::SetClickThrough(bool enable)
 }
 
 //------------------------------------------------------------------------------
-// 描画部分の判定とクリックの自動切り替え（手順7-3）
+// 描画部分の判定とクリックの自動切り替え
 //
 //   カーソルの下に何か描かれている  → クリックを受け取る（WS_EX_TRANSPARENT を外す）
 //   カーソルの下が透明・ウィンドウ外 → クリックを下に通す（WS_EX_TRANSPARENT を付ける）
@@ -346,7 +346,7 @@ bool CWindow::ShouldKeepReceiving() const
 }
 
 //------------------------------------------------------------------------------
-// マウス操作：ドラッグでの移動と右クリック（手順7-4）
+// マウス操作：ドラッグでの移動と右クリック
 //
 //   ・描画部分で左ボタンを押す → マウスをキャプチャして、押した位置を覚える
 //   ・一定以上動いたらドラッグ開始。以降はカーソルの動いた分だけウィンドウを動かす
@@ -354,7 +354,7 @@ bool CWindow::ShouldKeepReceiving() const
 //       少し動いただけではドラッグにしないので、将来の「クリック」と区別できる）
 //   ・位置ロック中はウィンドウを動かさない
 //   ・左ボタンを離す → キャプチャを解除
-//   ・描画部分で右クリック → 登録された処理を呼ぶ（手順11で簡易設定 UI を開く）
+//   ・描画部分で右クリック → 登録された処理を呼ぶ（簡易設定 UI を開く処理を登録する予定）
 //   ・Debug で ImGui のパネルを操作しているときは、どちらも行わない
 //------------------------------------------------------------------------------
 bool CWindow::IsImGuiUsingMouse() const
@@ -513,7 +513,7 @@ LRESULT CALLBACK CWindow::WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
 
     LRESULT result = self->HandleMessage(msg, wp, lp);
 
-    // 最後のメッセージ. 関連付けを外す.
+    // 最後のメッセージ。関連付けを外す。
     if (msg == WM_NCDESTROY)
     {
         SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
@@ -541,7 +541,7 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
 
-    // ---- マウス操作（手順7-4）----
+    // ---- マウス操作 ----
     case WM_LBUTTONDOWN:
         OnLButtonDown();
         break;

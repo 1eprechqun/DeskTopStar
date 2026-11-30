@@ -21,9 +21,9 @@ namespace
 	// ※ 今はメインウィンドウ 1 枚分だけ。ウィンドウ管理を作る工程でウィンドウごとに持つ形へ移す
 	std::unique_ptr<CRenderTarget> g_mainTarget;
 
-	// ウィンドウの大きさが変わっていたら、描画先（スワップチェーン）を合わせる.
-	//   ウィンドウ側（WM_SIZE）では描画先に触らず、描画の直前にまとめて合わせる.
-	//   こうすると描画の途中でバックバッファが作り直されることがない.
+	// ウィンドウの大きさが変わっていたら、描画先（スワップチェーン）を合わせる。
+	//   ウィンドウ側（WM_SIZE）では描画先に触らず、描画の直前にまとめて合わせる。
+	//   こうすると描画の途中でバックバッファが作り直されることがない。
 	void SyncTargetSize(const CWindow& window, CRenderTarget& target)
 	{
 		if (window.GetWidth() != target.GetWidth() || window.GetHeight() != target.GetHeight())
@@ -33,11 +33,11 @@ namespace
 	}
 
 #if USE_DEBUG_UI
-	// 右クリックを受け取れたかの確認用（手順7-4。手順11で簡易設定 UI を開く処理に置き換える）
+	// 右クリックを受け取れたかの確認用（簡易設定 UI を作るときに、それを開く処理に置き換える）。
 	int   g_rightClickCount = 0;
 	POINT g_lastRightClick{};
 
-	// 手順6の確認用パネル（Debug のみ）：全体モード・ピン・大きさの変更を試す
+	// ウィンドウの確認用パネル（Debug のみ）：全体モード・ピン・大きさ・クリックの通し方・ドラッグなどを試す。
 	//   ※ このファイルは Shift_JIS なので、ImGui に渡す文字列は英語にしてある
 	void DebugWindowPanel()
 	{
@@ -48,7 +48,7 @@ namespace
 		}
 
 		ImGui::SetNextWindowPos(ImVec2(450.0f, 120.0f), ImGuiCond_FirstUseEver);
-		ImGui::Begin("Window (step6)");
+		ImGui::Begin("Window Debug");
 
 		// ---- 全体モード ----
 		const bool topmostMode = (Application::GetDisplayMode() == DisplayMode::Topmost);
@@ -78,9 +78,9 @@ namespace
 			window->ResizeClient(static_cast<uint32_t>(s_size[0]), static_cast<uint32_t>(s_size[1]), ResizeAnchor::TopLeft);
 		}
 
-		// ---- 手順7-2/7-3：描画部分の判定とクリックの通し方 ----
+		// ---- 描画部分の判定とクリックの通し方 ----
 		ImGui::Separator();
-		ImGui::Text("Hit test / click-through (step7)");
+		ImGui::Text("Hit test / click-through");
 		const POINT cursor = g_mainTarget->GetCursorClientPos();
 		ImGui::Text("Cursor : %ld, %ld (%s)", cursor.x, cursor.y,
 			g_mainTarget->IsCursorInside() ? "inside" : "outside");
@@ -109,16 +109,16 @@ namespace
 			(ex & WS_EX_LAYERED) ? "on" : "off",
 			(ex & WS_EX_TRANSPARENT) ? "on" : "off");
 
-		// ---- 手順7-4：ドラッグでの移動と右クリック ----
+		// ---- ドラッグでの移動と右クリック ----
 		ImGui::Separator();
-		ImGui::Text("Drag / right-click (step7-4)");
+		ImGui::Text("Drag / right-click");
 		bool locked = window->IsPositionLocked();
 		if (ImGui::Checkbox("Position lock", &locked)) { window->SetPositionLocked(locked); }
 		ImGui::Text("Dragging    : %s", window->IsDragging() ? "yes" : "no");
 		ImGui::Text("Right-click : %d times  last (%ld, %ld)",
 			g_rightClickCount, g_lastRightClick.x, g_lastRightClick.y);
 
-		// ---- 閉じる（枠がないため、手順7でボタンができるまでの代わり）----
+		// ---- 閉じる（枠がないため、メインウィンドウの閉じるボタンができるまでの代わり）----
 		ImGui::Separator();
 		if (ImGui::Button("Close window"))
 		{
@@ -153,7 +153,7 @@ void gameinit()
 #if USE_DEBUG_UI
 	DebugUI::RedistDebugFunction([]() { DebugWindowPanel(); });
 
-	// 右クリックを受け取れたかを確認する（手順7-4。手順11で簡易設定 UI を開く処理に置き換える）
+	// 右クリックを受け取れたかを確認する（簡易設定 UI を作るときに、それを開く処理に置き換える）。
 	if (CWindow* window = Application::GetMainWindow())
 	{
 		window->SetOnRightClick([](int x, int y)
@@ -201,8 +201,8 @@ void gamedraw(uint64_t deltatime)
 	// レンダリング後処理
 	Renderer::End(*g_mainTarget);
 
-	// 読み戻したカーソル位置の画素から、クリックを受け取るか下へ通すかを切り替える（手順7-3）
-	//   ※ 手順10でウィンドウ管理のループへ移し、ウィンドウごとに行う
+	// 読み戻したカーソル位置の画素から、クリックを受け取るか下へ通すかを切り替える。
+	//   ※ ウィンドウ管理を作るときにそのループへ移し、ウィンドウごとに行う。
 	if (CWindow* window = Application::GetMainWindow(); window && window->IsAlive())
 	{
 		window->UpdateHitTest(g_mainTarget->IsCursorInside(), g_mainTarget->GetCursorAlpha());

@@ -11,6 +11,9 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // ドッキング（パネル同士をタブにまとめたり並べたりできる）。
+    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;       // マルチビューポート（パネルをウィンドウの外へ出せる）。
+    // ※ 2つのフラグはバックエンドの初期化（ImGui_ImplWin32_Init / ImGui_ImplDX11_Init）より前に設定する。
 
     // Setup Dear ImGui style
     ImGui::StyleColorsDark();
@@ -85,5 +88,14 @@ void DebugUI::Render() {
     // フレームのレンダリングを完了
     ImGui::Render();
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+
+    // ウィンドウの外へ出したパネルを更新・描画する（マルチビューポート）。
+    // 外のパネルを描くときに描画先（OMSetRenderTargets）とビューポートが差し替わるが、
+    // Renderer::Begin が毎フレーム自分の描画先を設定し直すので、ここで元に戻す必要はない。
+    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    {
+        ImGui::UpdatePlatformWindows();
+        ImGui::RenderPlatformWindowsDefault();
+    }
 #endif
 }

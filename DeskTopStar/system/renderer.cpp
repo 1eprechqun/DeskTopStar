@@ -258,7 +258,7 @@ void Renderer::Begin(CRenderTarget& target)
  */
 void Renderer::End(CRenderTarget& target)
 {
-    // カーソル位置の 1 画素を読み戻しておく（描き終わった後・Present の前。手順7-2）
+    // カーソル位置の 1 画素を読み戻しておく（描き終わった後・Present の前）。
     target.CaptureCursorPixel();
 
     target.Present(1);

@@ -2,7 +2,7 @@
 #include "renderer.h"
 
 /**
- * @brief デストラクタです. 描画先を破棄します
+ * @brief デストラクタです。描画先を破棄します
  */
 CRenderTarget::~CRenderTarget()
 {
@@ -262,8 +262,8 @@ bool CRenderTarget::Resize(uint32_t width, uint32_t height)
         return true;    // 変わっていない
     }
 
-    // バックバッファを参照しているもの（RTV・コンテキストへの設定）を先にすべて外す.
-    // 1 つでも残っていると ResizeBuffers が失敗する.
+    // バックバッファを参照しているもの（RTV・コンテキストへの設定）を先にすべて外す。
+    // 1 つでも残っていると ResizeBuffers が失敗する。
     ReleaseViews();
 
     // バッファ数・フォーマットは今のまま（0 / UNKNOWN）で、大きさだけ変える
@@ -281,7 +281,7 @@ bool CRenderTarget::Resize(uint32_t width, uint32_t height)
 }
 
 //------------------------------------------------------------------------------
-// カーソル位置の画素の読み戻し（手順7-2）
+// カーソル位置の画素の読み戻し
 //
 //   GPU で描いた画素を CPU で読むには、CPU から読めるテクスチャ（STAGING）へ
 //   コピーしてから Map する。コピー直後に Map すると GPU が描き終わるまで待たされて

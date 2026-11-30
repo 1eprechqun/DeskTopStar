@@ -22,9 +22,9 @@ public:
 	void init() override;
 	void dispose() override;
 
-	void DebugFreeCamera();							// フリーカメラ（左下固定）
-	void DebugModel();								// モデル読み込み・情報（左上固定）
-	void DebugMaterial();							// マテリアル編集（右側固定）
+	void DebugFreeCamera();							// フリーカメラ（初回は左下）
+	void DebugModel();								// モデル読み込み・情報（初回は左上）
+	void DebugMaterial();							// マテリアル編集（初回は右側）
 	void DebugJoint();								// 関節表示用（現在は未使用。必要なら登録し直す）
 
 	Camera* getcamera() { return &m_camera; }
