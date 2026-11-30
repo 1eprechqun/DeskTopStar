@@ -227,6 +227,87 @@ namespace {
 		return true;
 	}
 
+	//--------------------------------------------------------------------------
+	// ミップマップ付きテクスチャの作成（PNG などをデコードした RGBA 画素から）
+	//
+	//  UI のアイコンのように、元画像より小さく表示する画像に使う。
+	//  ミップマップがないと、縮小したときに画素が飛ばされてギザギザ・ちらつきが出る。
+	//  縮小画像は GPU の GenerateMips で作るため、デバイスコンテキストを使う
+	//  （＝メインスレッドからだけ呼ぶこと）。
+	//--------------------------------------------------------------------------
+
+	/// 透明な画素（アルファ 0）の色を、不透明な部分の平均色で埋める。
+	///   縮小するときは周りの画素と色が混ざるため、透明な画素の色（多くの画像では黒）が
+	///   縁に混ざって黒ずんで見える。アルファ 0 の画素は表示されないので、元の大きさでの見た目は変わらない。
+	void FillTransparentColor(unsigned char* pixels, int width, int height)
+	{
+		const std::size_t count = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+
+		// 見えている画素の平均色（アルファで重み付け）
+		double sumR = 0.0, sumG = 0.0, sumB = 0.0, sumA = 0.0;
+		for (std::size_t i = 0; i < count; ++i) {
+			const unsigned char* p = pixels + i * 4;
+			const double a = p[3];
+			sumR += p[0] * a;
+			sumG += p[1] * a;
+			sumB += p[2] * a;
+			sumA += a;
+		}
+		if (sumA <= 0.0) {
+			return;		// 全部透明なら何もしない
+		}
+		const unsigned char avgR = static_cast<unsigned char>(sumR / sumA + 0.5);
+		const unsigned char avgG = static_cast<unsigned char>(sumG / sumA + 0.5);
+		const unsigned char avgB = static_cast<unsigned char>(sumB / sumA + 0.5);
+
+		for (std::size_t i = 0; i < count; ++i) {
+			unsigned char* p = pixels + i * 4;
+			if (p[3] == 0) {
+				p[0] = avgR;
+				p[1] = avgG;
+				p[2] = avgB;
+			}
+		}
+	}
+
+	/// RGBA 画素からミップマップ付きのテクスチャと SRV を作る
+	bool CreateMippedTexture(const unsigned char* pixels, int width, int height,
+							 ComPtr<ID3D11ShaderResourceView>& outSrv)
+	{
+		ID3D11Device*        device  = Renderer::GetDevice();
+		ID3D11DeviceContext* context = Renderer::GetDeviceContext();
+
+		D3D11_TEXTURE2D_DESC desc{};
+		desc.Width            = static_cast<UINT>(width);
+		desc.Height           = static_cast<UINT>(height);
+		desc.MipLevels        = 0;								// 0 = 1x1 まで全段を作る
+		desc.ArraySize        = 1;
+		desc.Format           = DXGI_FORMAT_R8G8B8A8_UNORM;
+		desc.SampleDesc.Count = 1;
+		desc.Usage            = D3D11_USAGE_DEFAULT;
+		desc.BindFlags        = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;	// GenerateMips には RENDER_TARGET が必要
+		desc.MiscFlags        = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+
+		// 全段ぶんの初期データは渡せないので、空で作ってから一番大きい段だけ書き込む
+		ComPtr<ID3D11Texture2D> texture;
+		HRESULT hr = device->CreateTexture2D(&desc, nullptr, texture.GetAddressOf());
+		if (FAILED(hr)) {
+			std::cerr << "CreateTexture2D (mipmap) に失敗 (hr=0x" << std::hex
+					  << static_cast<unsigned long>(hr) << std::dec << ")" << std::endl;
+			return false;
+		}
+		context->UpdateSubresource(texture.Get(), 0, nullptr, pixels, static_cast<UINT>(width) * 4, 0);
+
+		hr = device->CreateShaderResourceView(texture.Get(), nullptr, outSrv.ReleaseAndGetAddressOf());
+		if (FAILED(hr)) {
+			return false;
+		}
+
+		// 一番大きい段から、残りの段を GPU で縮小して作る
+		context->GenerateMips(outSrv.Get());
+		return true;
+	}
+
 } // namespace
 
 void CTexture::ClearCache()
@@ -236,16 +317,20 @@ void CTexture::ClearCache()
 }
 
 // u8対応
-bool CTexture::Load(const std::u8string& filename)
+bool CTexture::Load(const std::u8string& filename, bool generateMips)
 {
 	std::filesystem::path filepath = filename;
 	m_texname = filepath.string();  // UTF-8として保持
+
+	// キャッシュのキー。同じファイルでもミップマップの有無で別のテクスチャになるので分けて登録する
+	// （DDS はどちらでも同じ内容になるが、分けておいても問題はない）。
+	const std::string cacheKey = generateMips ? (m_texname + "|mips") : m_texname;
 
 	// 同じファイルを読んだことがあれば、デコード・リソース生成を丸ごと省略して
 	// 作成済みの SRV を共有する（モデル読み込み高速化の要）。
 	{
 		std::lock_guard<std::mutex> lock(g_textureCacheMutex);
-		if (const auto it = g_textureCache.find(m_texname); it != g_textureCache.end()) {
+		if (const auto it = g_textureCache.find(cacheKey); it != g_textureCache.end()) {
 			m_srv    = it->second.srv;
 			m_width  = it->second.width;
 			m_height = it->second.height;
@@ -278,7 +363,7 @@ bool CTexture::Load(const std::u8string& filename)
 		m_bpp = 0;	// 圧縮フォーマットなので BPP は意味を持たない
 
 		std::lock_guard<std::mutex> lock(g_textureCacheMutex);
-		g_textureCache[m_texname] = { m_srv, m_width, m_height, m_bpp };
+		g_textureCache[cacheKey] = { m_srv, m_width, m_height, m_bpp };
 		return true;
 	}
 
@@ -289,6 +374,21 @@ bool CTexture::Load(const std::u8string& filename)
 	if (!pixels) {
 		std::cerr << "Failed to decode image: " << filepath << std::endl;
 		return false;
+	}
+
+	// ミップマップ付きで作る（UI のアイコンなど）
+	if (generateMips) {
+		FillTransparentColor(pixels, m_width, m_height);
+		const bool created = CreateMippedTexture(pixels, m_width, m_height, m_srv);
+		stbi_image_free(pixels);
+		if (!created) {
+			std::cerr << "Failed to create mipmapped texture: " << filepath << std::endl;
+			return false;
+		}
+
+		std::lock_guard<std::mutex> lock(g_textureCacheMutex);
+		g_textureCache[cacheKey] = { m_srv, m_width, m_height, m_bpp };
+		return true;
 	}
 
 	ComPtr<ID3D11Texture2D> pTexture;
@@ -322,13 +422,13 @@ bool CTexture::Load(const std::u8string& filename)
 	// 次回以降のためにキャッシュへ登録しておく
 	{
 		std::lock_guard<std::mutex> lock(g_textureCacheMutex);
-		g_textureCache[m_texname] = { m_srv, m_width, m_height, m_bpp };
+		g_textureCache[cacheKey] = { m_srv, m_width, m_height, m_bpp };
 	}
 	return true;
 }
 
 // テクスチャをロード
-bool CTexture::Load(const std::string& filename)
+bool CTexture::Load(const std::string& filename, bool generateMips)
 {
 	bool sts = true;
 
@@ -340,7 +440,7 @@ bool CTexture::Load(const std::string& filename)
 
 		// u8文字文字列に　2025/7/12 by suzuki.tomoki
 		std::u8string u8s(filename.begin(),filename.end());
-		sts =Load(u8s);
+		sts =Load(u8s, generateMips);
 		if (sts == false) {
 			return false;
 		}

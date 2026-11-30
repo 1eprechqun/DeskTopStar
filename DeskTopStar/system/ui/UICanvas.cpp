@@ -1,0 +1,128 @@
+﻿#include "UICanvas.h"
+
+UICanvas::UICanvas()
+{
+    // 一番上の部品はクライアント領域と同じ大きさ。部品のない所のクリックは UI の外（ドラッグ・下へ通す）へ渡す
+    m_Root.SetFillParent(true);
+    m_Root.SetHitTestable(false);
+}
+
+void UICanvas::Update(float cursorX, float cursorY, bool cursorInside, float width, float height)
+{
+    m_Root.UpdateLayout(UIRect{ 0.0f, 0.0f, width, height });
+
+    // 部品が増えた・動いた・表示が変わったときのために、毎フレームも決め直す
+    // （クリックを下へ通している間はマウスのメッセージが届かないので、これがないとカーソルが乗ったことが分からない）
+    RefreshHover(cursorX, cursorY, cursorInside);
+}
+
+void UICanvas::Draw()
+{
+    UIRenderer::Begin();
+    m_Root.Draw();
+    UIRenderer::End();
+}
+
+bool UICanvas::OnMouseDown(float x, float y)
+{
+    UIElement* hit = m_Root.HitTest(x, y);
+    if (hit == nullptr)
+    {
+        return false;   // UI の外：ウィンドウのドラッグなどへ
+    }
+
+    // 無効な部品は反応しないが、クリックは受け止める
+    if (hit->IsEffectivelyEnabled())
+    {
+        m_Captured = hit;
+        hit->m_Pressed = true;
+        SetHovered(hit);
+        hit->OnMouseDown(x, y);
+    }
+    return true;
+}
+
+void UICanvas::OnMouseMove(float x, float y)
+{
+    if (m_Captured != nullptr)
+    {
+        m_Captured->OnMouseMove(x, y);
+    }
+    RefreshHover(x, y, true);
+}
+
+void UICanvas::OnMouseUp(float x, float y)
+{
+    if (m_Captured == nullptr)
+    {
+        return;
+    }
+
+    // 先に押している状態を解いてから知らせる（知らせた先で部品の表示が変わっても困らないように）
+    UIElement* element = m_Captured;
+    m_Captured = nullptr;
+    element->m_Pressed = false;
+
+    const bool inside = element->IsVisible() && element->GetRect().Contains(x, y);
+    element->OnMouseUp(x, y, inside);
+
+    RefreshHover(x, y, true);
+}
+
+void UICanvas::CancelCapture()
+{
+    if (m_Captured == nullptr)
+    {
+        return;
+    }
+
+    UIElement* element = m_Captured;
+    m_Captured = nullptr;
+    element->m_Pressed = false;
+    element->OnMouseUp(-1.0f, -1.0f, false);   // 外で離したことにする（クリックにはならない）
+    SetHovered(nullptr);
+}
+
+bool UICanvas::HitTest(float x, float y)
+{
+    return m_Root.HitTest(x, y) != nullptr;
+}
+
+void UICanvas::SetHovered(UIElement* element)
+{
+    if (element == m_Hovered)
+    {
+        return;
+    }
+    if (m_Hovered != nullptr)
+    {
+        m_Hovered->m_Hovered = false;
+        m_Hovered->OnMouseLeave();
+    }
+    m_Hovered = element;
+    if (m_Hovered != nullptr)
+    {
+        m_Hovered->m_Hovered = true;
+        m_Hovered->OnMouseEnter();
+    }
+}
+
+void UICanvas::RefreshHover(float x, float y, bool inside)
+{
+    UIElement* target = inside ? m_Root.HitTest(x, y) : nullptr;
+
+    // 無効な部品にはカーソルが乗った扱いをしない
+    if (target != nullptr && !target->IsEffectivelyEnabled())
+    {
+        target = nullptr;
+    }
+
+    // 押している間は、押した部品だけが「乗っている」になれる（ほかのボタンが光らないように）
+    if (m_Captured != nullptr)
+    {
+        const bool onCaptured = m_Captured->IsVisible() && m_Captured->GetRect().Contains(x, y);
+        target = onCaptured ? m_Captured : nullptr;
+    }
+
+    SetHovered(target);
+}

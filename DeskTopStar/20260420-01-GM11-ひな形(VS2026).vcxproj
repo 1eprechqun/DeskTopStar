@@ -188,6 +188,14 @@
     <ClInclude Include="system\CylinderDrawer.h" />
     <ClInclude Include="system\DebugUI.h" />
     <ClInclude Include="system\DebugConfig.h" />
+    <ClInclude Include="system\ui\UIButton.h" />
+    <ClInclude Include="system\ui\UICanvas.h" />
+    <ClInclude Include="system\ui\UIElement.h" />
+    <ClInclude Include="system\ui\UIImage.h" />
+    <ClInclude Include="system\ui\UIPanel.h" />
+    <ClInclude Include="system\ui\UIRenderer.h" />
+    <ClInclude Include="system\ui\UISlider.h" />
+    <ClInclude Include="system\ui\UIStyle.h" />
     <ClInclude Include="system\DirectWrite.h" />
     <ClInclude Include="system\dx11helper.h" />
     <ClInclude Include="system\gmdl\ModelBinary.h" />
@@ -253,6 +261,11 @@
     <ClCompile Include="system\CSprite.cpp" />
     <ClCompile Include="system\CTexture.cpp" />
     <ClCompile Include="system\CWindow.cpp" />
+    <ClCompile Include="system\ui\UIButton.cpp" />
+    <ClCompile Include="system\ui\UICanvas.cpp" />
+    <ClCompile Include="system\ui\UIElement.cpp" />
+    <ClCompile Include="system\ui\UIRenderer.cpp" />
+    <ClCompile Include="system\ui\UISlider.cpp" />
     <ClCompile Include="system\CylinderDrawer.cpp" />
     <ClCompile Include="system\DebugUI.cpp" />
     <ClCompile Include="system\DirectWrite.cpp" />

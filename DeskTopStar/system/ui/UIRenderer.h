@@ -1,0 +1,101 @@
+﻿#pragma once
+//==============================================================================
+// UIRenderer.h
+//
+//  自前 UI の描画をまとめたクラス（全ウィンドウで共通。static）。
+//  1 枚の四角形（0〜1 の正方形）を、位置・大きさ・UV・色を変えながら何度も描く。
+//
+//  座標はクライアント座標（ピクセル。左上が原点、右が +x、下が +y）。
+//
+//  使い方
+//    UIRenderer::Init();                 // Renderer::Init の後に 1 回
+//    ...
+//    Renderer::Begin(target);
+//    （3D の描画）
+//    UIRenderer::Begin();                // UI 用の設定に切り替える
+//    UIRenderer::DrawImage(...);         // UI の描画（UICanvas::Draw がまとめて行う）
+//    UIRenderer::End();                  // 3D 用の設定に戻す
+//    Renderer::End(target);
+//    ...
+//    UIRenderer::Dispose();              // Renderer::Dispose の前に 1 回
+//==============================================================================
+
+#include <string>
+#include "../commontypes.h"
+
+class CTexture;
+
+/**
+ * @brief UI の四角形です（クライアント座標・ピクセル）。
+ */
+struct UIRect
+{
+    float x = 0.0f;   ///< 左
+    float y = 0.0f;   ///< 上
+    float w = 0.0f;   ///< 横幅
+    float h = 0.0f;   ///< 縦幅
+
+    float Right()   const { return x + w; }
+    float Bottom()  const { return y + h; }
+    float CenterX() const { return x + w * 0.5f; }
+    float CenterY() const { return y + h * 0.5f; }
+
+    /// 点が中に入っているか（右端・下端は含まない）
+    bool Contains(float px, float py) const
+    {
+        return px >= x && py >= y && px < x + w && py < y + h;
+    }
+
+    /// 四辺を内側へ縮めた四角形
+    UIRect Inset(float amount) const
+    {
+        return UIRect{ x + amount, y + amount, w - amount * 2.0f, h - amount * 2.0f };
+    }
+};
+
+class UIRenderer
+{
+public:
+    /// 描画に使うシェーダー・四角形・マテリアルを作る（Renderer::Init の後に呼ぶ）
+    static bool Init();
+    /// 作ったものと、読み込んだ画像をすべて解放する（Renderer::Dispose の前に呼ぶ）
+    static void Dispose();
+
+    /// UI 用の設定に切り替える（深度なし・半透明合成・裏面も描く・2D の行列）。
+    /// Renderer::Begin〜End の間で、UI を描く前に呼ぶ
+    static void Begin();
+    /// 3D 用の設定（深度あり・半透明合成・裏面は描かない）に戻す
+    static void End();
+
+    /// UI 用の画像を読み込む（ミップマップ付き）。同じパスは 1 回だけ読み込む。
+    /// 失敗したら nullptr。返したポインタは Dispose まで有効
+    static CTexture* GetTexture(const std::string& path);
+
+    // ---- 描画（Begin〜End の間で呼ぶ）-----------------------------------------------
+    /// 塗りつぶしの四角形
+    static void DrawRect(const UIRect& rect, const Color& color);
+
+    /// 画像を rect いっぱいに引き伸ばして描く。uv で画像の一部だけを使える（0〜1）
+    static void DrawImage(CTexture* texture, const UIRect& rect,
+                          const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f),
+                          const UIRect& uv = UIRect{ 0.0f, 0.0f, 1.0f, 1.0f });
+
+    /// 画像の縦横比を保ったまま、rect に収まる一番大きい大きさで中央に描く
+    static void DrawImageFit(CTexture* texture, const UIRect& rect,
+                             const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
+
+    /// 画像を 9 分割して描く（角は大きさを変えずに描き、辺と中央だけを伸ばす）。
+    /// 角丸の板を、角の丸みを崩さずに好きな大きさで描くために使う
+    /// @param textureCorner 画像の角として切り取る幅（画像のピクセル）
+    /// @param screenCorner  画面に描く角の大きさ（ピクセル）。rect の半分より大きければ半分にする
+    static void DrawNineSlice(CTexture* texture, const UIRect& rect,
+                              float textureCorner, float screenCorner,
+                              const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
+
+    /// 角丸の板（UIStyle::kBoxTexture）を 9 分割で描く
+    static void DrawBox(const UIRect& rect, float corner, const Color& color);
+
+private:
+    /// 四角形 1 枚を描く（UV の変更 → 行列 → マテリアル → 描画）
+    static void DrawQuad(const UIRect& rect, const UIRect& uv, const Color& color, CTexture* texture);
+};

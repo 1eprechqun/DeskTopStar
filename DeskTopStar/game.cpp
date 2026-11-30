@@ -11,8 +11,13 @@
 #include	"fpscontrol.h"
 #include	"system/inputmanager.h"
 #include	"system/DebugConfig.h"
+#include	"system/ui/UIRenderer.h"
+#include	"system/ui/UICanvas.h"
 #if USE_DEBUG_UI
 #include	"system/imgui/imgui.h"
+#include	"system/ui/UIButton.h"
+#include	"system/ui/UISlider.h"
+#include	"system/ui/UIPanel.h"
 #endif
 
 namespace
@@ -20,6 +25,25 @@ namespace
 	// メインウィンドウの描画先（スワップチェーン等）
 	// ※ 今はメインウィンドウ 1 枚分だけ。ウィンドウ管理を作る工程でウィンドウごとに持つ形へ移す
 	std::unique_ptr<CRenderTarget> g_mainTarget;
+
+	// メインウィンドウの自前 UI
+	// ※ 今はメインウィンドウ 1 枚分だけ。ウィンドウ管理を作る工程でウィンドウごとに持つ形へ移す
+	std::unique_ptr<UICanvas> g_mainCanvas;
+
+	// 自前 UI の配置・カーソルの判定を行って描く（3D の描画の後、デバッグ UI の前に呼ぶ）
+	void UpdateAndDrawUI(const CWindow& window, CRenderTarget& target, UICanvas& canvas)
+	{
+		// カーソルの位置は今の位置を使う（読み戻しの結果を待たない）
+		POINT cursor{};
+		GetCursorPos(&cursor);
+		ScreenToClient(window.GetHWnd(), &cursor);
+		const bool inside = cursor.x >= 0 && cursor.y >= 0 &&
+			cursor.x < static_cast<LONG>(target.GetWidth()) && cursor.y < static_cast<LONG>(target.GetHeight());
+
+		canvas.Update(static_cast<float>(cursor.x), static_cast<float>(cursor.y), inside,
+			static_cast<float>(target.GetWidth()), static_cast<float>(target.GetHeight()));
+		canvas.Draw();
+	}
 
 	// ウィンドウの大きさが変わっていたら、描画先（スワップチェーン）を合わせる。
 	//   ウィンドウ側（WM_SIZE）では描画先に触らず、描画の直前にまとめて合わせる。
@@ -36,6 +60,75 @@ namespace
 	// 右クリックを受け取れたかの確認用（簡易設定 UI を作るときに、それを開く処理に置き換える）。
 	int   g_rightClickCount = 0;
 	POINT g_lastRightClick{};
+
+	// 自前 UI の確認用の部品（Debug のみ。メインウィンドウのボタンを作るときに取り除く）
+	int             g_testClickCount  = 0;
+	float           g_testSliderValue = 0.5f;
+	UIToggleButton* g_testPinToggle   = nullptr;
+	UIToggleButton* g_testLockToggle  = nullptr;
+
+	// 確認用の部品を作る：左上のパネルに、ボタン・切り替えボタン 2 つ・無効のボタン・スライダー
+	void BuildTestUI(UICanvas& canvas)
+	{
+		constexpr float kMargin  = 8.0f;                    // パネルの縁と部品の間
+		constexpr float kSpacing = 8.0f;                    // 部品どうしの間
+		constexpr float kButton  = UIStyle::kButtonSize;
+		constexpr float kSliderH = 20.0f;
+		constexpr int   kButtonCount = 4;
+		constexpr float kPanelW = kMargin * 2.0f + kButton * kButtonCount + kSpacing * (kButtonCount - 1);
+		constexpr float kPanelH = kMargin * 2.0f + kButton + kSpacing + kSliderH;
+
+		auto* panel = canvas.AddChild<UIPanel>();
+		panel->SetAnchor(UIAnchor::TopLeft);
+		panel->SetOffset(16.0f, 16.0f);
+		panel->SetSize(kPanelW, kPanelH);
+
+		const auto buttonX = [&](int index) { return kMargin + (kButton + kSpacing) * static_cast<float>(index); };
+
+		// 押した回数を数えるボタン
+		auto* counter = panel->AddChild<UIButton>();
+		counter->SetOffset(buttonX(0), kMargin);
+		counter->SetIcon("assets/texture/Option.png");
+		counter->SetOnClick([]() { ++g_testClickCount; });
+
+		// ピンの切り替え
+		g_testPinToggle = panel->AddChild<UIToggleButton>();
+		g_testPinToggle->SetOffset(buttonX(1), kMargin);
+		g_testPinToggle->SetIcon("assets/texture/WindowLock.png");
+		g_testPinToggle->SetOnChanged([](bool on)
+		{
+			if (CWindow* window = Application::GetMainWindow()) { window->SetPinned(on); }
+		});
+
+		// 位置ロックの切り替え
+		g_testLockToggle = panel->AddChild<UIToggleButton>();
+		g_testLockToggle->SetOffset(buttonX(2), kMargin);
+		g_testLockToggle->SetIcon("assets/texture/PosLock.png");
+		g_testLockToggle->SetOnChanged([](bool on)
+		{
+			if (CWindow* window = Application::GetMainWindow()) { window->SetPositionLocked(on); }
+		});
+
+		// 無効のボタン（見た目の確認用。押しても何も起きない）
+		auto* disabled = panel->AddChild<UIButton>();
+		disabled->SetOffset(buttonX(3), kMargin);
+		disabled->SetIcon("assets/texture/Close.png");
+		disabled->SetEnabled(false);
+
+		// スライダー
+		auto* slider = panel->AddChild<UISlider>();
+		slider->SetOffset(kMargin, kMargin + kButton + kSpacing);
+		slider->SetSize(kPanelW - kMargin * 2.0f, kSliderH);
+		slider->SetValue(g_testSliderValue);
+		slider->SetOnChanged([](float value) { g_testSliderValue = value; });
+	}
+
+	// 確認用の切り替えボタンを、ウィンドウの実際の状態に合わせる（ImGui のパネルから変えた場合のため）
+	void SyncTestUI(const CWindow& window)
+	{
+		if (g_testPinToggle)  { g_testPinToggle->SetOn(window.IsPinned()); }
+		if (g_testLockToggle) { g_testLockToggle->SetOn(window.IsPositionLocked()); }
+	}
 
 	// ウィンドウの確認用パネル（Debug のみ）：全体モード・ピン・大きさ・クリックの通し方・ドラッグなどを試す。
 	//   ※ このファイルは Shift_JIS なので、ImGui に渡す文字列は英語にしてある
@@ -118,6 +211,13 @@ namespace
 		ImGui::Text("Right-click : %d times  last (%ld, %ld)",
 			g_rightClickCount, g_lastRightClick.x, g_lastRightClick.y);
 
+		// ---- 自前 UI の確認 ----
+		ImGui::Separator();
+		ImGui::Text("Custom UI test");
+		ImGui::Text("Button clicks : %d", g_testClickCount);
+		ImGui::Text("Slider value  : %.3f", g_testSliderValue);
+		ImGui::Text("UI capturing  : %s", (g_mainCanvas && g_mainCanvas->IsCapturing()) ? "yes" : "no");
+
 		// ---- 閉じる（枠がないため、メインウィンドウの閉じるボタンができるまでの代わり）----
 		ImGui::Separator();
 		if (ImGui::Button("Close window"))
@@ -150,8 +250,21 @@ void gameinit()
 
 	// デバッグUIの初期化
 	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
+
+	// 自前 UI の初期化（メインウィンドウの UI を作って、マウスの入力を渡すようにする）
+	if (!UIRenderer::Init())
+	{
+		throw std::runtime_error("Failed to initialize UI renderer.");
+	}
+	g_mainCanvas = std::make_unique<UICanvas>();
+	if (CWindow* window = Application::GetMainWindow())
+	{
+		window->SetUICanvas(g_mainCanvas.get());
+	}
+
 #if USE_DEBUG_UI
 	DebugUI::RedistDebugFunction([]() { DebugWindowPanel(); });
+	BuildTestUI(*g_mainCanvas);
 
 	// 右クリックを受け取れたかを確認する（簡易設定 UI を作るときに、それを開く処理に置き換える）。
 	if (CWindow* window = Application::GetMainWindow())
@@ -195,6 +308,15 @@ void gamedraw(uint64_t deltatime)
 	// シーンマネージャの描画
 	SceneManager::Draw(deltatime);
 
+	// 自前 UI の描画（3D の上、デバッグ UI の下に重ねる）
+	if (const CWindow* window = Application::GetMainWindow(); window && window->IsAlive() && g_mainCanvas)
+	{
+#if USE_DEBUG_UI
+		SyncTestUI(*window);
+#endif
+		UpdateAndDrawUI(*window, *g_mainTarget, *g_mainCanvas);
+	}
+
 	// デバッグUIの描画
 	DebugUI::Render();
 
@@ -211,6 +333,18 @@ void gamedraw(uint64_t deltatime)
 
 void gamedispose() 
 {
+	// 自前 UI の終了処理（ウィンドウから外してから破棄する。画像などはデバイスより先に解放する）
+	if (CWindow* window = Application::GetMainWindow())
+	{
+		window->SetUICanvas(nullptr);
+	}
+#if USE_DEBUG_UI
+	g_testPinToggle  = nullptr;
+	g_testLockToggle = nullptr;
+#endif
+	g_mainCanvas.reset();
+	UIRenderer::Dispose();
+
 	// デバッグUIの終了処理
 	DebugUI::DisposeUI();
 

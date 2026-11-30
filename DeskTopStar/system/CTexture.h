@@ -18,10 +18,13 @@ class CTexture : NonCopyable
 	int m_height{};									// 高さ
 	int m_bpp{};									// BPP
 public:
-	bool Load(const std::string& filename);
+	// generateMips : true でミップマップを作る（UI のアイコンなど、縮小して表示する画像向け）。
+	//   GPU で作るため、メインスレッドから読むときだけ true にすること（モデルのテクスチャは別スレッドで読まれる）。
+	//   DDS はファイルに入っているミップマップをそのまま使うので、この指定は使わない。
+	bool Load(const std::string& filename, bool generateMips = false);
 	bool LoadFromFemory(const unsigned char* data,int len);
 
-	bool Load(const std::u8string& filename);		// 20250711
+	bool Load(const std::u8string& filename, bool generateMips = false);		// 20250711
 
 	void SetGPU();
 	void SetGPU(int slot);							// 任意のスロットへセット（法線マップ t4 など）

@@ -34,6 +34,9 @@
     <Filter Include="ソース ファイル\system\gmdl">
       <UniqueIdentifier>{20b03a0f-1668-4099-9a9b-0d312cd01757}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソース ファイル\system\ui">
+      <UniqueIdentifier>{b7e61bd2-304f-4d0c-9c85-24c920052af8}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="system\AimOrientation.h">
@@ -267,6 +270,30 @@
     <ClInclude Include="system\CWindow.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\ui\UIButton.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UICanvas.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UIElement.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UIImage.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UIPanel.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UIRenderer.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UISlider.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UIStyle.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="system\BoxDrawer.cpp">
@@ -427,6 +454,21 @@
     </ClCompile>
     <ClCompile Include="system\CWindow.cpp">
       <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UIButton.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UICanvas.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UIElement.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UIRenderer.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UISlider.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -2,6 +2,7 @@
 #include <windowsx.h>   // GET_X_LPARAM / GET_Y_LPARAM
 #include <cstdlib>      // std::abs
 #include "../system/imgui/imgui.h"
+#include "ui/UICanvas.h"
 
 // ImGuiのWin32プロシージャハンドラ(マウス対応)
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -356,6 +357,8 @@ bool CWindow::ShouldKeepReceiving() const
 //   ・左ボタンを離す → キャプチャを解除
 //   ・描画部分で右クリック → 登録された処理を呼ぶ（簡易設定 UI を開く処理を登録する予定）
 //   ・Debug で ImGui のパネルを操作しているときは、どちらも行わない
+//   ・自前 UI の部品の上で左ボタンを押したときは UI へ渡す（ドラッグしない）。
+//     離すまでキャプチャして、UI へ動きと離したことを渡す。部品の上の右クリックは無視する
 //------------------------------------------------------------------------------
 bool CWindow::IsImGuiUsingMouse() const
 {
@@ -365,10 +368,55 @@ bool CWindow::IsImGuiUsingMouse() const
         && ImGui::GetIO().WantCaptureMouse;
 }
 
-void CWindow::OnLButtonDown()
+void CWindow::SetUICanvas(UICanvas* canvas)
 {
+    if (m_UICanvas == canvas)
+    {
+        return;
+    }
+
+    // 押している最中に外す場合は、前の UI の操作をやめてから差し替える
+    CancelUICapture();
+    m_UICanvas = canvas;
+}
+
+void CWindow::CancelUICapture()
+{
+    if (!m_UICaptured)
+    {
+        return;
+    }
+
+    // 先にフラグを下ろす（ReleaseCapture で届く WM_CAPTURECHANGED から再び呼ばれても何もしないように）
+    m_UICaptured = false;
+    if (m_UICanvas != nullptr)
+    {
+        m_UICanvas->CancelCapture();
+    }
+    if (m_hWnd != nullptr && GetCapture() == m_hWnd)
+    {
+        ReleaseCapture();
+    }
+}
+
+void CWindow::OnLButtonDown(int x, int y)
+{
+    if (IsImGuiUsingMouse())
+    {
+        return;
+    }
+
+    // 自前 UI の部品の上なら UI へ渡す。
+    //   部品の判定は形で行う（画素の読み戻しを待たない）ので、出たばかりのボタンでもすぐに押せる
+    if (m_UICanvas != nullptr && m_UICanvas->OnMouseDown(static_cast<float>(x), static_cast<float>(y)))
+    {
+        m_UICaptured = true;
+        SetCapture(m_hWnd);   // ボタンの外へずらしても、離すまで受け取る
+        return;
+    }
+
     // 描画部分の上で押したときだけ（透明部分から下へ通すまでの数フレームの間に押された場合は除く）
-    if (!m_CursorOnDrawn || IsImGuiUsingMouse())
+    if (!m_CursorOnDrawn)
     {
         return;
     }
@@ -385,8 +433,18 @@ void CWindow::OnLButtonDown()
     SetCapture(m_hWnd);
 }
 
-void CWindow::OnMouseMove()
+void CWindow::OnMouseMove(int x, int y)
 {
+    // 自前 UI へカーソルの動きを渡す（押している部品があれば、その部品が動きを受け取る）
+    if (m_UICanvas != nullptr)
+    {
+        m_UICanvas->OnMouseMove(static_cast<float>(x), static_cast<float>(y));
+    }
+    if (m_UICaptured)
+    {
+        return;   // UI を操作している間はドラッグしない
+    }
+
     if (m_DragState == DragState::None)
     {
         return;
@@ -421,8 +479,20 @@ void CWindow::OnMouseMove()
                  SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
-void CWindow::OnLButtonUp()
+void CWindow::OnLButtonUp(int x, int y)
 {
+    // 自前 UI の部品を押していたなら、UI へ離したことを渡す（部品の上で離せばクリック）
+    if (m_UICaptured)
+    {
+        m_UICaptured = false;   // 先に下ろす（ReleaseCapture で届く WM_CAPTURECHANGED で取り消さないように）
+        if (m_UICanvas != nullptr)
+        {
+            m_UICanvas->OnMouseUp(static_cast<float>(x), static_cast<float>(y));
+        }
+        ReleaseCapture();
+        return;
+    }
+
     if (m_DragState == DragState::None)
     {
         return;
@@ -436,6 +506,12 @@ void CWindow::OnLButtonUp()
 void CWindow::OnRButtonUp(int x, int y)
 {
     if (!m_CursorOnDrawn || IsImGuiUsingMouse())
+    {
+        return;
+    }
+
+    // 自前 UI の部品の上の右クリックは、簡易設定 UI を開かない
+    if (m_UICanvas != nullptr && m_UICanvas->HitTest(static_cast<float>(x), static_cast<float>(y)))
     {
         return;
     }
@@ -525,6 +601,15 @@ LRESULT CALLBACK CWindow::WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
 
 LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
 {
+    // 左ボタンを離したときは、ImGui より先に処理する。
+    //   ImGui は離したときにマウスのキャプチャを解除するため、先に ImGui へ渡すと
+    //   WM_CAPTURECHANGED が届いて UI の操作が取り消され、クリックにならない。
+    //   先にこちらで解除しておけば、ImGui 側の解除は何もしない（離したことは ImGui にも伝わる）。
+    if (msg == WM_LBUTTONUP)
+    {
+        OnLButtonUp(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+    }
+
     if (m_UseImGui && ImGui_ImplWin32_WndProcHandler(m_hWnd, msg, wp, lp))
     {
         return true;
@@ -543,22 +628,19 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
 
     // ---- マウス操作 ----
     case WM_LBUTTONDOWN:
-        OnLButtonDown();
+        OnLButtonDown(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
         break;
 
     case WM_MOUSEMOVE:
-        OnMouseMove();
-        break;
-
-    case WM_LBUTTONUP:
-        OnLButtonUp();
+        OnMouseMove(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
         break;
 
     case WM_CAPTURECHANGED:
-        // 別のウィンドウにキャプチャを取られた（Alt+Tab など）ときはドラッグをやめる
+        // 別のウィンドウにキャプチャを取られた（Alt+Tab など）ときはドラッグと UI の操作をやめる
         if (reinterpret_cast<HWND>(lp) != m_hWnd)
         {
             m_DragState = DragState::None;
+            CancelUICapture();
         }
         break;
 

@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <functional>
 
+class UICanvas;   // 自前 UI（system/ui/UICanvas.h）
+
 /**
  * @brief 全体の表示モードです。
  * @details アプリ全体で 1 つだけ持つ設定。ウィンドウは「全体モード＋自分のピン」から状態を決める。
@@ -103,6 +105,12 @@ public:
     using RightClickHandler = std::function<void(int x, int y)>;
     void SetOnRightClick(RightClickHandler handler) { m_OnRightClick = std::move(handler); }
 
+    // ---- 自前 UI -----------------------------------------------------------------
+    /// マウスの入力を渡す自前 UI（nullptr で外す。UI を破棄する前に外すこと）。
+    /// UI の部品の上で押した左ボタンは UI へ渡し、ドラッグにはしない。UI の部品の上の右クリックは無視する
+    void SetUICanvas(UICanvas* canvas);
+    UICanvas* GetUICanvas() const { return m_UICanvas; }
+
     // ---- 大きさの変更 ----------------------------------------------------------
     /// クライアント領域の大きさを変える。anchor の位置は動かさない
     /// @details 実際のサイズは WM_SIZE で m_Width / m_Height に入る。
@@ -148,11 +156,13 @@ private:
         Dragging,   ///< 一定以上動いたので、ウィンドウを移動中
     };
 
-    // マウスのメッセージ処理
-    void OnLButtonDown();
-    void OnMouseMove();
-    void OnLButtonUp();
+    // マウスのメッセージ処理（座標はクライアント座標）
+    void OnLButtonDown(int x, int y);
+    void OnMouseMove(int x, int y);
+    void OnLButtonUp(int x, int y);
     void OnRButtonUp(int x, int y);
+    /// 自前 UI に渡していた左ボタンの操作を、クリックにせずにやめる（キャプチャを失ったときなど）
+    void CancelUICapture();
 
     /// Debug で ImGui のパネルがマウスを使っているか（そのときはドラッグ・右クリックをしない）
     bool IsImGuiUsingMouse() const;
@@ -175,6 +185,8 @@ private:
     POINT       m_DragStartCursor{};                    // 押したときのカーソル位置（スクリーン座標）
     POINT       m_DragStartWindowPos{};                 // 押したときのウィンドウ左上（スクリーン座標）
     RightClickHandler m_OnRightClick;                   // 右クリックされたときの処理
+    UICanvas*   m_UICanvas          = nullptr;          // マウスの入力を渡す自前 UI（持ち主は外側）
+    bool        m_UICaptured        = false;            // 自前 UI の部品を左ボタンで押している最中か
     bool        m_IsMain   = false;
     bool        m_UseImGui = false;
 };
