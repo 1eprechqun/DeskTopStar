@@ -33,6 +33,10 @@ namespace
 	}
 
 #if USE_DEBUG_UI
+	// 右クリックを受け取れたかの確認用（手順7-4。手順11で簡易設定 UI を開く処理に置き換える）
+	int   g_rightClickCount = 0;
+	POINT g_lastRightClick{};
+
 	// 手順6の確認用パネル（Debug のみ）：全体モード・ピン・大きさの変更を試す
 	//   ※ このファイルは Shift_JIS なので、ImGui に渡す文字列は英語にしてある
 	void DebugWindowPanel()
@@ -105,6 +109,15 @@ namespace
 			(ex & WS_EX_LAYERED) ? "on" : "off",
 			(ex & WS_EX_TRANSPARENT) ? "on" : "off");
 
+		// ---- 手順7-4：ドラッグでの移動と右クリック ----
+		ImGui::Separator();
+		ImGui::Text("Drag / right-click (step7-4)");
+		bool locked = window->IsPositionLocked();
+		if (ImGui::Checkbox("Position lock", &locked)) { window->SetPositionLocked(locked); }
+		ImGui::Text("Dragging    : %s", window->IsDragging() ? "yes" : "no");
+		ImGui::Text("Right-click : %d times  last (%ld, %ld)",
+			g_rightClickCount, g_lastRightClick.x, g_lastRightClick.y);
+
 		// ---- 閉じる（枠がないため、手順7でボタンができるまでの代わり）----
 		ImGui::Separator();
 		if (ImGui::Button("Close window"))
@@ -139,6 +152,16 @@ void gameinit()
 	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
 #if USE_DEBUG_UI
 	DebugUI::RedistDebugFunction([]() { DebugWindowPanel(); });
+
+	// 右クリックを受け取れたかを確認する（手順7-4。手順11で簡易設定 UI を開く処理に置き換える）
+	if (CWindow* window = Application::GetMainWindow())
+	{
+		window->SetOnRightClick([](int x, int y)
+		{
+			++g_rightClickCount;
+			g_lastRightClick = { x, y };
+		});
+	}
 #endif
 
 	// シーンマネージャの初期化

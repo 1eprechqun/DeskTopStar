@@ -2,6 +2,7 @@
 
 #include <Windows.h>
 #include <cstdint>
+#include <functional>
 
 /**
  * @brief 全体の表示モードです.
@@ -90,6 +91,18 @@ public:
     void  SetAutoClickThrough(bool enable);
     bool  IsAutoClickThrough()   const { return m_AutoClickThrough; }
 
+    // ---- マウス操作：ドラッグでの移動と右クリック（手順7-4） ----------------------
+    /// 位置ロック。ロック中はドラッグで動かない
+    /// （大きさの変更や本設定画面への切り替えなど、プログラムからの移動は行う）
+    void SetPositionLocked(bool locked) { m_PositionLocked = locked; }
+    bool IsPositionLocked() const { return m_PositionLocked; }
+    /// ドラッグでウィンドウを移動している最中か
+    bool IsDragging() const { return m_DragState == DragState::Dragging; }
+
+    /// 描画部分が右クリックされたときに呼ばれる処理（引数はクライアント座標）
+    using RightClickHandler = std::function<void(int x, int y)>;
+    void SetOnRightClick(RightClickHandler handler) { m_OnRightClick = std::move(handler); }
+
     // ---- 大きさの変更 ----------------------------------------------------------
     /// クライアント領域の大きさを変える。anchor の位置は動かさない
     /// @details 実際のサイズは WM_SIZE で m_Width / m_Height に入る。
@@ -127,6 +140,23 @@ private:
     /// 透明な部分に出てから、クリックを下に通すまでのフレーム数（縁でのちらつき防止）
     static constexpr int kPassThroughDelayFrames = 3;
 
+    /// ドラッグの状態
+    enum class DragState
+    {
+        None,       ///< 何もしていない
+        Pressed,    ///< 描画部分で左ボタンを押した（まだ動いていない。ここで離せばクリック）
+        Dragging,   ///< 一定以上動いたので、ウィンドウを移動中
+    };
+
+    // マウスのメッセージ処理（手順7-4）
+    void OnLButtonDown();
+    void OnMouseMove();
+    void OnLButtonUp();
+    void OnRButtonUp(int x, int y);
+
+    /// Debug で ImGui のパネルがマウスを使っているか（そのときはドラッグ・右クリックをしない）
+    bool IsImGuiUsingMouse() const;
+
     HWND        m_hWnd     = nullptr;
     uint32_t    m_Width    = 0;
     uint32_t    m_Height   = 0;
@@ -139,6 +169,12 @@ private:
     bool        m_CursorOnDrawn     = false; // 最後の判定でカーソルが描画部分の上にあったか
     bool        m_AutoClickThrough  = true;  // クリックの自動切り替えを行うか
     int         m_OffDrawnFrames    = 0;     // 描画部分から外れて何フレームたったか
+
+    bool        m_PositionLocked    = false;            // 位置ロック（生成時は常にオフ）
+    DragState   m_DragState         = DragState::None;  // ドラッグの状態
+    POINT       m_DragStartCursor{};                    // 押したときのカーソル位置（スクリーン座標）
+    POINT       m_DragStartWindowPos{};                 // 押したときのウィンドウ左上（スクリーン座標）
+    RightClickHandler m_OnRightClick;                   // 右クリックされたときの処理
     bool        m_IsMain   = false;
     bool        m_UseImGui = false;
 };

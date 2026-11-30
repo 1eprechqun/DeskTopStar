@@ -1,4 +1,6 @@
 ﻿#include "CWindow.h"
+#include <windowsx.h>   // GET_X_LPARAM / GET_Y_LPARAM
+#include <cstdlib>      // std::abs
 #include "../system/imgui/imgui.h"
 
 // ImGuiのWin32プロシージャハンドラ(マウス対応)
@@ -320,7 +322,7 @@ void CWindow::SetAutoClickThrough(bool enable)
 
 bool CWindow::ShouldKeepReceiving() const
 {
-    // このウィンドウがマウスをキャプチャしている間（7-4 のドラッグ中など）は切り替えない
+    // このウィンドウがマウスをキャプチャしている間（描画部分で左ボタンを押してから離すまで）は切り替えない
     if (GetCapture() == m_hWnd)
     {
         return true;
@@ -341,6 +343,107 @@ bool CWindow::ShouldKeepReceiving() const
     }
 
     return false;
+}
+
+//------------------------------------------------------------------------------
+// マウス操作：ドラッグでの移動と右クリック（手順7-4）
+//
+//   ・描画部分で左ボタンを押す → マウスをキャプチャして、押した位置を覚える
+//   ・一定以上動いたらドラッグ開始。以降はカーソルの動いた分だけウィンドウを動かす
+//     （動き始めの判定は Windows の設定値 SM_CXDRAG / SM_CYDRAG を使う。
+//       少し動いただけではドラッグにしないので、将来の「クリック」と区別できる）
+//   ・位置ロック中はウィンドウを動かさない
+//   ・左ボタンを離す → キャプチャを解除
+//   ・描画部分で右クリック → 登録された処理を呼ぶ（手順11で簡易設定 UI を開く）
+//   ・Debug で ImGui のパネルを操作しているときは、どちらも行わない
+//------------------------------------------------------------------------------
+bool CWindow::IsImGuiUsingMouse() const
+{
+    // Release では ImGui のコンテキストを作らないので、常に false
+    return m_UseImGui
+        && ImGui::GetCurrentContext() != nullptr
+        && ImGui::GetIO().WantCaptureMouse;
+}
+
+void CWindow::OnLButtonDown()
+{
+    // 描画部分の上で押したときだけ（透明部分から下へ通すまでの数フレームの間に押された場合は除く）
+    if (!m_CursorOnDrawn || IsImGuiUsingMouse())
+    {
+        return;
+    }
+
+    // 押したときのカーソル位置とウィンドウの左上（どちらもスクリーン座標）
+    GetCursorPos(&m_DragStartCursor);
+    RECT rc{};
+    GetWindowRect(m_hWnd, &rc);
+    m_DragStartWindowPos = { rc.left, rc.top };
+
+    m_DragState = DragState::Pressed;
+
+    // カーソルがウィンドウの外へ出ても、離すまでメッセージを受け取る
+    SetCapture(m_hWnd);
+}
+
+void CWindow::OnMouseMove()
+{
+    if (m_DragState == DragState::None)
+    {
+        return;
+    }
+
+    // ウィンドウ自体が動くので、クライアント座標ではなくスクリーン座標で差を取る
+    POINT cur{};
+    GetCursorPos(&cur);
+    const int dx = cur.x - m_DragStartCursor.x;
+    const int dy = cur.y - m_DragStartCursor.y;
+
+    if (m_DragState == DragState::Pressed)
+    {
+        // 少し動くまではドラッグとみなさない
+        if (std::abs(dx) < GetSystemMetrics(SM_CXDRAG) && std::abs(dy) < GetSystemMetrics(SM_CYDRAG))
+        {
+            return;
+        }
+        m_DragState = DragState::Dragging;
+    }
+
+    // 位置ロック中は動かさない（ドラッグ中にロックされた場合もここで止まる）
+    if (m_PositionLocked)
+    {
+        return;
+    }
+
+    SetWindowPos(m_hWnd, nullptr,
+                 m_DragStartWindowPos.x + dx,
+                 m_DragStartWindowPos.y + dy,
+                 0, 0,
+                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+void CWindow::OnLButtonUp()
+{
+    if (m_DragState == DragState::None)
+    {
+        return;
+    }
+
+    // Pressed のまま離した場合は「クリック」。中身に渡す処理は必要になったときに追加する
+    m_DragState = DragState::None;
+    ReleaseCapture();
+}
+
+void CWindow::OnRButtonUp(int x, int y)
+{
+    if (!m_CursorOnDrawn || IsImGuiUsingMouse())
+    {
+        return;
+    }
+
+    if (m_OnRightClick)
+    {
+        m_OnRightClick(x, y);
+    }
 }
 
 //------------------------------------------------------------------------------
@@ -436,6 +539,31 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
             m_Width = LOWORD(lp);
             m_Height = HIWORD(lp);
         }
+        break;
+
+    // ---- マウス操作（手順7-4）----
+    case WM_LBUTTONDOWN:
+        OnLButtonDown();
+        break;
+
+    case WM_MOUSEMOVE:
+        OnMouseMove();
+        break;
+
+    case WM_LBUTTONUP:
+        OnLButtonUp();
+        break;
+
+    case WM_CAPTURECHANGED:
+        // 別のウィンドウにキャプチャを取られた（Alt+Tab など）ときはドラッグをやめる
+        if (reinterpret_cast<HWND>(lp) != m_hWnd)
+        {
+            m_DragState = DragState::None;
+        }
+        break;
+
+    case WM_RBUTTONUP:
+        OnRButtonUp(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
         break;
 
     case WM_DESTROY:
