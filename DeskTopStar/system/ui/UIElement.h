@@ -15,6 +15,7 @@
 //==============================================================================
 
 #include <memory>
+#include <string>
 #include <vector>
 #include <utility>
 #include "UIRenderer.h"
@@ -29,6 +30,15 @@ enum class UIAnchor
     TopLeft,    TopCenter,    TopRight,
     MiddleLeft, Center,       MiddleRight,
     BottomLeft, BottomCenter, BottomRight,
+};
+
+/**
+ * @brief 色の調整項目です（Debug の UI カラー編集に並べる）。
+ */
+struct UIColorSlot
+{
+    const char* label;   ///< 表示名
+    Color*      tint;    ///< 調整色（元の色に掛ける。白なら元の色のまま）
 };
 
 class UIElement
@@ -90,6 +100,15 @@ public:
 
     UIElement* GetParent() const { return m_Parent; }
 
+    // ---- 名前と種類・色の調整 --------------------------------------------------------
+    /// 名前（Debug の表示用。色の保存を作るときの識別にも使う予定）
+    void SetName(const std::string& name) { m_Name = name; }
+    const std::string& GetName() const { return m_Name; }
+    /// 種類名（Debug の表示用）
+    virtual const char* GetTypeName() const { return "UIElement"; }
+    /// 色の調整項目を集める（項目のない部品は何も足さない）
+    virtual void GetColorSlots(std::vector<UIColorSlot>& /*out*/) {}
+
     // ---- UICanvas から呼ばれる処理 -------------------------------------------------
     /// 親の四角形から自分の四角形を計算し、子も計算する
     void UpdateLayout(const UIRect& parentRect);
@@ -97,6 +116,9 @@ public:
     void Draw();
     /// 点の上にある、入力を受け止める一番手前の部品（なければ nullptr）
     UIElement* HitTest(float x, float y);
+    /// 選択用の当たり判定：点の上にある、表示されている一番手前の部品
+    /// （入力を受け止めない部品・無効な部品も含む。なければ nullptr）
+    UIElement* PickTest(float x, float y);
 
     /// 祖先も含めて、表示されていて有効か
     bool IsEffectivelyEnabled() const;
@@ -118,6 +140,7 @@ private:
 
     UIElement*                              m_Parent = nullptr;
     std::vector<std::unique_ptr<UIElement>> m_Children;
+    std::string                             m_Name;
 
     UIAnchor m_Anchor      = UIAnchor::TopLeft;
     float    m_OffsetX     = 0.0f;

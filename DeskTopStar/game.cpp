@@ -18,6 +18,7 @@
 #include	"system/ui/UIButton.h"
 #include	"system/ui/UISlider.h"
 #include	"system/ui/UIPanel.h"
+#include	"system/ui/UIDebugEditor.h"
 #endif
 
 namespace
@@ -79,6 +80,7 @@ namespace
 		constexpr float kPanelH = kMargin * 2.0f + kButton + kSpacing + kSliderH;
 
 		auto* panel = canvas.AddChild<UIPanel>();
+		panel->SetName("TestPanel");
 		panel->SetAnchor(UIAnchor::TopLeft);
 		panel->SetOffset(16.0f, 16.0f);
 		panel->SetSize(kPanelW, kPanelH);
@@ -87,12 +89,14 @@ namespace
 
 		// 押した回数を数えるボタン
 		auto* counter = panel->AddChild<UIButton>();
+		counter->SetName("TestCounter");
 		counter->SetOffset(buttonX(0), kMargin);
 		counter->SetIcon("assets/texture/Option.png");
 		counter->SetOnClick([]() { ++g_testClickCount; });
 
 		// ピンの切り替え
 		g_testPinToggle = panel->AddChild<UIToggleButton>();
+		g_testPinToggle->SetName("TestPin");
 		g_testPinToggle->SetOffset(buttonX(1), kMargin);
 		g_testPinToggle->SetIcon("assets/texture/WindowLock.png");
 		g_testPinToggle->SetOnChanged([](bool on)
@@ -102,6 +106,7 @@ namespace
 
 		// 位置ロックの切り替え
 		g_testLockToggle = panel->AddChild<UIToggleButton>();
+		g_testLockToggle->SetName("TestLock");
 		g_testLockToggle->SetOffset(buttonX(2), kMargin);
 		g_testLockToggle->SetIcon("assets/texture/PosLock.png");
 		g_testLockToggle->SetOnChanged([](bool on)
@@ -111,12 +116,14 @@ namespace
 
 		// 無効のボタン（見た目の確認用。押しても何も起きない）
 		auto* disabled = panel->AddChild<UIButton>();
+		disabled->SetName("TestDisabled");
 		disabled->SetOffset(buttonX(3), kMargin);
 		disabled->SetIcon("assets/texture/Close.png");
 		disabled->SetEnabled(false);
 
 		// スライダー
 		auto* slider = panel->AddChild<UISlider>();
+		slider->SetName("TestSlider");
 		slider->SetOffset(kMargin, kMargin + kButton + kSpacing);
 		slider->SetSize(kPanelW - kMargin * 2.0f, kSliderH);
 		slider->SetValue(g_testSliderValue);
@@ -264,6 +271,7 @@ void gameinit()
 
 #if USE_DEBUG_UI
 	DebugUI::RedistDebugFunction([]() { DebugWindowPanel(); });
+	DebugUI::RedistDebugFunction([]() { UIDebugEditor::DrawPanel(); });   // UI の色の調整（Alt+左クリックで選ぶ）
 	BuildTestUI(*g_mainCanvas);
 
 	// 右クリックを受け取れたかを確認する（簡易設定 UI を作るときに、それを開く処理に置き換える）。
@@ -341,6 +349,10 @@ void gamedispose()
 #if USE_DEBUG_UI
 	g_testPinToggle  = nullptr;
 	g_testLockToggle = nullptr;
+	if (g_mainCanvas)
+	{
+		UIDebugEditor::OnCanvasDestroyed(*g_mainCanvas);
+	}
 #endif
 	g_mainCanvas.reset();
 	UIRenderer::Dispose();

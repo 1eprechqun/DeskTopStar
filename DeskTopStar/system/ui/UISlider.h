@@ -26,6 +26,14 @@ public:
     /// 色（溝・値までの塗り・つまみ）
     void SetColors(const Color& track, const Color& fill, const Color& knob);
 
+    const char* GetTypeName() const override { return "UISlider"; }
+    void GetColorSlots(std::vector<UIColorSlot>& out) override
+    {
+        out.push_back({ "Track", &m_TrackTint });
+        out.push_back({ "Fill",  &m_FillTint });
+        out.push_back({ "Knob",  &m_KnobTint });
+    }
+
 protected:
     void OnDraw() override;
     void OnMouseDown(float x, float y) override;
@@ -43,4 +51,9 @@ private:
     Color m_ColorTrack = UIStyle::kSliderTrack;
     Color m_ColorFill  = UIStyle::kSliderFill;
     Color m_ColorKnob  = UIStyle::kSliderKnob;
+
+    // 調整色（溝・塗り・つまみの色に掛ける。白なら元の色のまま）
+    Color m_TrackTint = UIStyle::kTintDefault;
+    Color m_FillTint  = UIStyle::kTintDefault;
+    Color m_KnobTint  = UIStyle::kTintDefault;
 };

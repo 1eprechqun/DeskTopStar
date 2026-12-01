@@ -1,4 +1,5 @@
 ﻿#include "UICanvas.h"
+#include "UIDebugEditor.h"
 
 UICanvas::UICanvas()
 {
@@ -20,6 +21,9 @@ void UICanvas::Draw()
 {
     UIRenderer::Begin();
     m_Root.Draw();
+#if USE_DEBUG_UI
+    UIDebugEditor::DrawSelection(*this);   // Debug：選択中の部品の枠（一番手前に描く）
+#endif
     UIRenderer::End();
 }
 

@@ -190,6 +190,7 @@
     <ClInclude Include="system\DebugConfig.h" />
     <ClInclude Include="system\ui\UIButton.h" />
     <ClInclude Include="system\ui\UICanvas.h" />
+    <ClInclude Include="system\ui\UIDebugEditor.h" />
     <ClInclude Include="system\ui\UIElement.h" />
     <ClInclude Include="system\ui\UIImage.h" />
     <ClInclude Include="system\ui\UIPanel.h" />
@@ -263,6 +264,7 @@
     <ClCompile Include="system\CWindow.cpp" />
     <ClCompile Include="system\ui\UIButton.cpp" />
     <ClCompile Include="system\ui\UICanvas.cpp" />
+    <ClCompile Include="system\ui\UIDebugEditor.cpp" />
     <ClCompile Include="system\ui\UIElement.cpp" />
     <ClCompile Include="system\ui\UIRenderer.cpp" />
     <ClCompile Include="system\ui\UISlider.cpp" />

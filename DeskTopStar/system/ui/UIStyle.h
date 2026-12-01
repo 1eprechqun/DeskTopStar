@@ -37,4 +37,14 @@ namespace UIStyle
     inline const Color kSliderTrack = Color(1.00f, 1.00f, 1.00f, 0.35f);  ///< 溝
     inline const Color kSliderFill  = Color(0.55f, 0.80f, 1.00f, 0.95f);  ///< 溝の値まで塗る部分
     inline const Color kSliderKnob  = Color(1.00f, 1.00f, 1.00f, 1.00f);  ///< つまみ
+
+    // ---- 色の調整 ----------------------------------------------------------------
+    /// 調整色の初期値（白 = 元の色のまま）
+    inline const Color kTintDefault = Color(1.00f, 1.00f, 1.00f, 1.00f);
+
+    /// 色の掛け算（元の色 × 調整色）。調整色が白なら元の色のまま、白い画像なら調整色がそのまま出る
+    inline Color Multiply(const Color& base, const Color& tint)
+    {
+        return Color(base.R() * tint.R(), base.G() * tint.G(), base.B() * tint.B(), base.A() * tint.A());
+    }
 }

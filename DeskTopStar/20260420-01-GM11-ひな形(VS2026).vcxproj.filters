@@ -276,6 +276,9 @@
     <ClInclude Include="system\ui\UICanvas.h">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClInclude>
+    <ClInclude Include="system\ui\UIDebugEditor.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
     <ClInclude Include="system\ui\UIElement.h">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClInclude>
@@ -459,6 +462,9 @@
       <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
     <ClCompile Include="system\ui\UICanvas.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UIDebugEditor.cpp">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
     <ClCompile Include="system\ui\UIElement.cpp">

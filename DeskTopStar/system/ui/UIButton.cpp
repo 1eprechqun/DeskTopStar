@@ -44,14 +44,15 @@ void UIButton::OnDraw()
 {
     const UIRect& rect = GetRect();
 
-    // 角丸の板
-    UIRenderer::DrawBox(rect, m_Corner, GetPlateColor());
+    // 角丸の板（状態ごとの色 × 調整色。どの状態の色にも同じ調整色を掛ける）
+    UIRenderer::DrawBox(rect, m_Corner, UIStyle::Multiply(GetPlateColor(), m_PlateTint));
 
     // アイコン（縦横比を保って、余白の内側に収める）
     if (!m_IconPath.empty())
     {
         const Color iconColor = IsEffectivelyEnabled() ? m_IconColor : UIStyle::kIconDisabled;
-        UIRenderer::DrawImageFit(UIRenderer::GetTexture(m_IconPath), rect.Inset(m_IconPadding), iconColor);
+        UIRenderer::DrawImageFit(UIRenderer::GetTexture(m_IconPath), rect.Inset(m_IconPadding),
+                                 UIStyle::Multiply(iconColor, m_IconTint));
     }
 }
 

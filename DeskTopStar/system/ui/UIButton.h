@@ -31,6 +31,17 @@ public:
     /// 押して、ボタンの上で離したときの処理
     void SetOnClick(std::function<void()> handler) { m_OnClick = std::move(handler); }
 
+    /// 調整色（板・アイコンの色に掛ける。白なら元の色のまま）
+    void SetPlateTint(const Color& tint) { m_PlateTint = tint; }
+    void SetIconTint(const Color& tint)  { m_IconTint = tint; }
+
+    const char* GetTypeName() const override { return "UIButton"; }
+    void GetColorSlots(std::vector<UIColorSlot>& out) override
+    {
+        out.push_back({ "Plate", &m_PlateTint });
+        out.push_back({ "Icon",  &m_IconTint });
+    }
+
 protected:
     void OnDraw() override;
     void OnMouseUp(float x, float y, bool inside) override;
@@ -51,6 +62,8 @@ private:
     float                 m_IconPadding = UIStyle::kButtonPadding;
     float                 m_Corner      = UIStyle::kButtonCorner;
     std::function<void()> m_OnClick;
+    Color                 m_PlateTint   = UIStyle::kTintDefault;
+    Color                 m_IconTint    = UIStyle::kTintDefault;
 };
 
 /**
@@ -70,6 +83,8 @@ public:
 
     /// クリックで切り替わったときの処理（引数は切り替え後の状態）
     void SetOnChanged(std::function<void(bool)> handler) { m_OnChanged = std::move(handler); }
+
+    const char* GetTypeName() const override { return "UIToggleButton"; }
 
 protected:
     void  OnClicked() override;

@@ -101,6 +101,25 @@ UIElement* UIElement::HitTest(float x, float y)
     return nullptr;
 }
 
+UIElement* UIElement::PickTest(float x, float y)
+{
+    if (!m_Visible)
+    {
+        return nullptr;
+    }
+
+    // 手前（後に足したもの）から調べる
+    for (auto it = m_Children.rbegin(); it != m_Children.rend(); ++it)
+    {
+        if (UIElement* hit = (*it)->PickTest(x, y))
+        {
+            return hit;
+        }
+    }
+
+    return m_Rect.Contains(x, y) ? this : nullptr;
+}
+
 bool UIElement::IsEffectivelyEnabled() const
 {
     for (const UIElement* e = this; e != nullptr; e = e->m_Parent)

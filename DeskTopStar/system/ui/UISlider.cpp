@@ -76,13 +76,13 @@ void UISlider::OnDraw()
     // 溝（両端が丸い細い板）
     const float trackH = rect.h * kTrackHeightRatio;
     const UIRect track{ rect.x, rect.CenterY() - trackH * 0.5f, rect.w, trackH };
-    UIRenderer::DrawBox(track, trackH * 0.5f, m_ColorTrack);
+    UIRenderer::DrawBox(track, trackH * 0.5f, UIStyle::Multiply(m_ColorTrack, m_TrackTint));
 
     // 値までの塗り（左端からつまみの中心まで）
     if (enabled)
     {
         const UIRect fill{ track.x, track.y, knobX - track.x, track.h };
-        UIRenderer::DrawBox(fill, trackH * 0.5f, m_ColorFill);
+        UIRenderer::DrawBox(fill, trackH * 0.5f, UIStyle::Multiply(m_ColorFill, m_FillTint));
     }
 
     // つまみ（角の丸みを大きさの半分にした板 = 円）
@@ -94,5 +94,5 @@ void UISlider::OnDraw()
     {
         knobColor.A(knobColor.A() * 0.4f);
     }
-    UIRenderer::DrawBox(knob, knobSize * 0.5f, knobColor);
+    UIRenderer::DrawBox(knob, knobSize * 0.5f, UIStyle::Multiply(knobColor, m_KnobTint));
 }

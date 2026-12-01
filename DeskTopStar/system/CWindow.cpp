@@ -3,6 +3,8 @@
 #include <cstdlib>      // std::abs
 #include "../system/imgui/imgui.h"
 #include "ui/UICanvas.h"
+#include "DebugConfig.h"
+#include "ui/UIDebugEditor.h"
 
 // ImGuiのWin32プロシージャハンドラ(マウス対応)
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -405,6 +407,15 @@ void CWindow::OnLButtonDown(int x, int y)
     {
         return;
     }
+
+#if USE_DEBUG_UI
+    // Debug：Alt+左クリックで自前 UI の部品を選ぶ（色の調整用。押したことにはせず、ドラッグもしない）
+    if (m_UICanvas != nullptr && (GetKeyState(VK_MENU) & 0x8000) != 0)
+    {
+        UIDebugEditor::Pick(*m_UICanvas, static_cast<float>(x), static_cast<float>(y));
+        return;
+    }
+#endif
 
     // 自前 UI の部品の上なら UI へ渡す。
     //   部品の判定は形で行う（画素の読み戻しを待たない）ので、出たばかりのボタンでもすぐに押せる
