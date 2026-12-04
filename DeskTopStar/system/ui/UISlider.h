@@ -20,8 +20,11 @@ public:
     void  SetValue(float value, bool notify = false);
     float GetValue() const { return m_Value; }
 
-    /// 操作で値が変わったときの処理（引数は変わった後の値）
+    /// 操作で値が変わったときの処理（引数は変わった後の値。ドラッグ中も呼ばれる）
     void SetOnChanged(std::function<void(float)> handler) { m_OnChanged = std::move(handler); }
+    /// 左ボタンを離したときの処理（引数は離したときの値）。
+    /// ドラッグ中ではなく、操作を終えたときに一度だけ反映したい処理に使う
+    void SetOnReleased(std::function<void(float)> handler) { m_OnReleased = std::move(handler); }
 
     /// 色（溝・値までの塗り・つまみ）
     void SetColors(const Color& track, const Color& fill, const Color& knob);
@@ -38,6 +41,7 @@ protected:
     void OnDraw() override;
     void OnMouseDown(float x, float y) override;
     void OnMouseMove(float x, float y) override;
+    void OnMouseUp(float x, float y, bool inside) override;
 
 private:
     /// カーソルの横の位置から値を決める
@@ -47,6 +51,7 @@ private:
 
     float                      m_Value = 0.0f;
     std::function<void(float)> m_OnChanged;
+    std::function<void(float)> m_OnReleased;
 
     Color m_ColorTrack = UIStyle::kSliderTrack;
     Color m_ColorFill  = UIStyle::kSliderFill;

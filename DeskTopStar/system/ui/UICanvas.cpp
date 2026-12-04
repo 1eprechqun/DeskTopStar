@@ -6,6 +6,7 @@ UICanvas::UICanvas()
     // 一番上の部品はクライアント領域と同じ大きさ。部品のない所のクリックは UI の外（ドラッグ・下へ通す）へ渡す
     m_Root.SetFillParent(true);
     m_Root.SetHitTestable(false);
+    m_Root.SetLayoutEditable(false);   // ウィンドウ全体なので、位置・大きさは調整しない
 }
 
 void UICanvas::Update(float cursorX, float cursorY, bool cursorInside, float width, float height)

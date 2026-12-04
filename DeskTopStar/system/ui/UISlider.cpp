@@ -64,6 +64,15 @@ void UISlider::OnMouseMove(float x, float /*y*/)
     }
 }
 
+void UISlider::OnMouseUp(float /*x*/, float /*y*/, bool /*inside*/)
+{
+    // スライダーは外で離しても、そこまで動かした値で確定する
+    if (m_OnReleased)
+    {
+        m_OnReleased(m_Value);
+    }
+}
+
 void UISlider::OnDraw()
 {
     const UIRect& rect = GetRect();

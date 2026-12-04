@@ -34,6 +34,9 @@
     <Filter Include="ソース ファイル\system\gmdl">
       <UniqueIdentifier>{20b03a0f-1668-4099-9a9b-0d312cd01757}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソース ファイル\system\external">
+      <UniqueIdentifier>{6b3f0d6e-8f0a-4d5c-9a51-2f7e1c4b8d90}</UniqueIdentifier>
+    </Filter>
     <Filter Include="ソース ファイル\system\ui">
       <UniqueIdentifier>{b7e61bd2-304f-4d0c-9c85-24c920052af8}</UniqueIdentifier>
     </Filter>
@@ -270,6 +273,36 @@
     <ClInclude Include="system\CWindow.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\WindowSizeConfig.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\WindowSizeDebugPanel.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\WindowManager.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\IWindowContent.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\SceneContent.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\JsonFile.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\DeveloperSettings.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\UserSettings.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\AppPaths.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\external\nlohmann\json.hpp">
+      <Filter>ソース ファイル\system\external</Filter>
+    </ClInclude>
     <ClInclude Include="system\ui\UIButton.h">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClInclude>
@@ -279,7 +312,13 @@
     <ClInclude Include="system\ui\UIDebugEditor.h">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClInclude>
+    <ClInclude Include="system\ui\UIOverrides.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
     <ClInclude Include="system\ui\UIElement.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UIHoverGroup.h">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClInclude>
     <ClInclude Include="system\ui\UIImage.h">
@@ -458,6 +497,30 @@
     <ClCompile Include="system\CWindow.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
+    <ClCompile Include="system\WindowSizeConfig.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\WindowSizeDebugPanel.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\WindowManager.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\SceneContent.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\JsonFile.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\DeveloperSettings.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\UserSettings.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\AppPaths.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
     <ClCompile Include="system\ui\UIButton.cpp">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
@@ -465,6 +528,9 @@
       <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
     <ClCompile Include="system\ui\UIDebugEditor.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UIOverrides.cpp">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
     <ClCompile Include="system\ui\UIElement.cpp">

@@ -10,7 +10,7 @@
 /**
  * @brief アプリケーションクラスです。
  * @details このクラスはアプリケーションの初期化、終了処理、メインループを担当します。
- * ウィンドウそのものは CWindow に任せ、このクラスはメインウィンドウを1枚保持します。
+ * ウィンドウは WindowManager が持ち、このクラスはメインウィンドウを生成窓口（WindowManager::Create）から作ります。
  * 非コピーアブルなクラスとして設計しています。
  */
 class Application
@@ -57,34 +57,27 @@ public:
      * @return メインウィンドウのクライアント領域の横幅を返します。
      * @details ウィンドウ生成前はコンストラクタで指定した値を返します。
      */
-    static uint32_t GetWidth() {
-        return (m_MainWindow && m_MainWindow->IsAlive()) ? m_MainWindow->GetWidth() : m_Width;
-    }
+    static uint32_t GetWidth();
     
     /**
      * @brief メインウィンドウの縦幅を取得します。
      * @return メインウィンドウのクライアント領域の縦幅を返します。
      * @details ウィンドウ生成前はコンストラクタで指定した値を返します。
      */
-    static uint32_t GetHeight() {
-        return (m_MainWindow && m_MainWindow->IsAlive()) ? m_MainWindow->GetHeight() : m_Height;
-    }
+    static uint32_t GetHeight();
 
     /**
      * @brief メインウィンドウのハンドルを取得します。
      * @return メインウィンドウのハンドルを返します（未生成・破棄済みなら nullptr）。
      */
-    static HWND GetWindow() {
-        return m_MainWindow ? m_MainWindow->GetHWnd() : nullptr;
-    }
+    static HWND GetWindow();
 
     /**
      * @brief メインウィンドウを取得します。
      * @return メインウィンドウへのポインタを返します（未生成なら nullptr）。
+     * @details WindowManager::GetMainWindow と同じです。
      */
-    static CWindow* GetMainWindow() {
-        return m_MainWindow.get();
-    }
+    static CWindow* GetMainWindow();
 
     /**
      * @brief インスタンスハンドルを取得します。
@@ -94,27 +87,13 @@ public:
         return m_hInst;
     }
 
-    /**
-     * @brief 全体の表示モードを取得します。
-     * @details 新しいウィンドウはこのモードで生成する。
-     *          ※ WindowManager を作るときにそちらへ移す予定（それまでの仮置き）。
-     */
-    static DisplayMode GetDisplayMode() {
-        return m_DisplayMode;
-    }
-
-    /**
-     * @brief 全体の表示モードを変更し、既存のウィンドウへ適用します。
-     * @details 今はメインウィンドウ 1 枚だけに適用する（WindowManager を作るときに全ウィンドウへ広げる）。
-     */
-    static void SetDisplayMode(DisplayMode mode);
+    /// メインウィンドウの種類名（大きさの設定を引くときの名前）
+    static constexpr const char* kMainWindowType = "Main";
 
 private:
     static HINSTANCE                m_hInst;        // インスタンスハンドル
-    static std::unique_ptr<CWindow> m_MainWindow;   // メインウィンドウ
-    static uint32_t                 m_Width;        // メインウィンドウの初期横幅
-    static uint32_t                 m_Height;       // メインウィンドウの初期縦幅
-    static DisplayMode              m_DisplayMode;  // 全体の表示モード
+    static uint32_t                 m_Width;        // メインウィンドウの初期横幅（生成時に大きさの設定から決め直す）
+    static uint32_t                 m_Height;       // メインウィンドウの初期縦幅（生成時に大きさの設定から決め直す）
 
     static bool InitApp();
     static void TermApp();

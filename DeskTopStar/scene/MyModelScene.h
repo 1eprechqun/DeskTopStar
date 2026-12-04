@@ -21,11 +21,13 @@ public:
 	void draw(uint64_t deltatime) override;
 	void init() override;
 	void dispose() override;
+	void debugui() override;						// Debug の ImGui のパネル（下の 3 つを描く）
+	void resume() override;							// 隠れていた後にまた表示されるとき（光源を送り直す）
 
 	void DebugFreeCamera();							// フリーカメラ（初回は左下）
 	void DebugModel();								// モデル読み込み・情報（初回は左上）
 	void DebugMaterial();							// マテリアル編集（初回は右側）
-	void DebugJoint();								// 関節表示用（現在は未使用。必要なら登録し直す）
+	void DebugJoint();								// 関節表示用（現在は未使用。必要なら debugui() に足す）
 
 	Camera* getcamera() { return &m_camera; }
 

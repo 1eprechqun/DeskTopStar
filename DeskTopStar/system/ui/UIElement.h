@@ -14,6 +14,7 @@
 //    button->SetOffset(-8.0f, 8.0f);
 //==============================================================================
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -60,9 +61,15 @@ public:
     /// 親と同じ四角形にする（基準位置・ずらし量・大きさは使わない）
     void SetFillParent(bool fill) { m_FillParent = fill; }
 
-    UIAnchor GetAnchor() const { return m_Anchor; }
-    float    GetWidth()  const { return m_Width; }
-    float    GetHeight() const { return m_Height; }
+    UIAnchor GetAnchor()    const { return m_Anchor; }
+    float    GetOffsetX()   const { return m_OffsetX; }
+    float    GetOffsetY()   const { return m_OffsetY; }
+    float    GetWidth()     const { return m_Width; }
+    float    GetHeight()    const { return m_Height; }
+    bool     IsFillParent() const { return m_FillParent; }
+
+    /// 基準位置を変える。見た目の位置が変わらないように、ずらし量を計算し直す（配置の計算が済んでいること）
+    void SetAnchorKeepPosition(UIAnchor anchor);
 
     /// 配置を計算した後の四角形（クライアント座標）
     const UIRect& GetRect() const { return m_Rect; }
@@ -109,6 +116,30 @@ public:
     /// 色の調整項目を集める（項目のない部品は何も足さない）
     virtual void GetColorSlots(std::vector<UIColorSlot>& /*out*/) {}
 
+    // ---- 調整（Debug の UI Editor と開発者用の設定ファイル）-------------------------------
+    /// 位置・大きさを調整できるか（実行中にプログラムが位置を決める部品は false にする）
+    void SetLayoutEditable(bool editable) { m_LayoutEditable = editable; }
+    bool IsLayoutEditable() const { return m_LayoutEditable && !m_FillParent; }
+
+    /// 今の配置と調整色を「コードで決めた値」として覚える（最初の 1 回だけ。UIOverrides が呼ぶ）
+    void CaptureDefaults();
+    bool HasDefaults() const { return m_Defaults.captured; }
+    /// コードで決めた配置（基準位置・ずらし量・大きさ）に戻す
+    void ResetLayoutToDefault();
+    /// コードで決めた調整色に戻す
+    void ResetColorsToDefault();
+
+    UIAnchor GetDefaultAnchor()  const { return m_Defaults.anchor; }
+    float    GetDefaultOffsetX() const { return m_Defaults.offsetX; }
+    float    GetDefaultOffsetY() const { return m_Defaults.offsetY; }
+    float    GetDefaultWidth()   const { return m_Defaults.width; }
+    float    GetDefaultHeight()  const { return m_Defaults.height; }
+    /// 色の調整項目 index（GetColorSlots の順）の、コードで決めた調整色（覚えていなければ白）
+    Color GetDefaultTint(size_t index) const;
+
+    /// 自分と子孫をすべてたどる（自分が先）
+    void VisitTree(const std::function<void(UIElement&)>& visitor);
+
     // ---- UICanvas から呼ばれる処理 -------------------------------------------------
     /// 親の四角形から自分の四角形を計算し、子も計算する
     void UpdateLayout(const UIRect& parentRect);
@@ -141,6 +172,20 @@ private:
     UIElement*                              m_Parent = nullptr;
     std::vector<std::unique_ptr<UIElement>> m_Children;
     std::string                             m_Name;
+
+    /// コードで決めた値（CaptureDefaults で覚える）
+    struct Defaults
+    {
+        bool               captured = false;
+        UIAnchor           anchor   = UIAnchor::TopLeft;
+        float              offsetX  = 0.0f;
+        float              offsetY  = 0.0f;
+        float              width    = 0.0f;
+        float              height   = 0.0f;
+        std::vector<Color> tints;             ///< 色の調整項目の順
+    };
+    Defaults m_Defaults;
+    bool     m_LayoutEditable = true;
 
     UIAnchor m_Anchor      = UIAnchor::TopLeft;
     float    m_OffsetX     = 0.0f;

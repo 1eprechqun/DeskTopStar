@@ -3,6 +3,7 @@
 #include <Windows.h>
 #include <cstdint>
 #include <functional>
+#include <string>
 
 class UICanvas;   // 自前 UI（system/ui/UICanvas.h）
 
@@ -33,6 +34,7 @@ struct WindowDesc
     static constexpr int kAutoPos = INT32_MIN;  ///< 位置の自動指定（プライマリモニターの作業領域の中央）
 
     LPCTSTR     title    = TEXT("");
+    const char* typeName = "";                   ///< 種類名（大きさの設定を引くときの名前。WindowSizeConfig）
     uint32_t    width    = 0;                    ///< クライアント領域の横幅
     uint32_t    height   = 0;                    ///< クライアント領域の縦幅
     int         x        = kAutoPos;             ///< 左上の位置（スクリーン座標）
@@ -114,10 +116,12 @@ public:
     // ---- 大きさの変更 ----------------------------------------------------------
     /// クライアント領域の大きさを変える。anchor の位置は動かさない
     /// @details 実際のサイズは WM_SIZE で m_Width / m_Height に入る。
-    ///          描画先（スワップチェーン）は、描画の前にサイズの違いを見て合わせる（game.cpp）
+    ///          描画先（スワップチェーン）は、描画の前にサイズの違いを見て合わせる（WindowManager）
     bool ResizeClient(uint32_t width, uint32_t height, ResizeAnchor anchor);
 
     HWND        GetHWnd()        const { return m_hWnd; }
+    /// 種類名（大きさの設定を引くときの名前）
+    const std::string& GetTypeName() const { return m_TypeName; }
     uint32_t    GetWidth()       const { return m_Width; }
     uint32_t    GetHeight()      const { return m_Height; }
     DisplayMode GetDisplayMode() const { return m_Mode; }
@@ -125,6 +129,8 @@ public:
     bool        IsLayered()      const { return m_Layered; }
     bool        IsClickThrough() const { return m_ClickThrough; }
     bool        IsMain()         const { return m_IsMain; }
+    /// ImGui にメッセージを渡し、Debug の ImGui をこのウィンドウに描くか
+    bool        UsesImGui()      const { return m_UseImGui; }
     bool        IsAlive()        const { return m_hWnd != nullptr; }
 
     /// 実際に最前面に置かれる条件：最前面モード、またはピンあり
@@ -142,7 +148,7 @@ private:
     void ApplyState();
 
     /// 透明な部分にカーソルがあっても、クリックを受け取り続ける条件。
-    /// （このウィンドウがマウスをキャプチャ中・ボタンを押したまま、など。メインウィンドウのボタンを作るときに条件を足す）
+    /// （このウィンドウがマウスをキャプチャ中・ボタンを押したまま・自前 UI の部品の上にある）
     bool ShouldKeepReceiving() const;
 
     /// 透明な部分に出てから、クリックを下に通すまでのフレーム数（縁でのちらつき防止）
@@ -163,11 +169,14 @@ private:
     void OnRButtonUp(int x, int y);
     /// 自前 UI に渡していた左ボタンの操作を、クリックにせずにやめる（キャプチャを失ったときなど）
     void CancelUICapture();
+    /// Debug の UI Editor の操作（Alt+左ボタン）をやめる（キャプチャを失ったときなど）
+    void CancelUIEdit();
 
     /// Debug で ImGui のパネルがマウスを使っているか（そのときはドラッグ・右クリックをしない）
     bool IsImGuiUsingMouse() const;
 
     HWND        m_hWnd     = nullptr;
+    std::string m_TypeName;              // 種類名
     uint32_t    m_Width    = 0;
     uint32_t    m_Height   = 0;
     DisplayMode m_Mode     = DisplayMode::Windowed;
@@ -187,6 +196,7 @@ private:
     RightClickHandler m_OnRightClick;                   // 右クリックされたときの処理
     UICanvas*   m_UICanvas          = nullptr;          // マウスの入力を渡す自前 UI（持ち主は外側）
     bool        m_UICaptured        = false;            // 自前 UI の部品を左ボタンで押している最中か
+    bool        m_UIEditing         = false;            // Debug：UI Editor の操作（Alt+左ボタン）の最中か
     bool        m_IsMain   = false;
     bool        m_UseImGui = false;
 };

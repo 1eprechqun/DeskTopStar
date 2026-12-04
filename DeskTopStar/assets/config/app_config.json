@@ -1,0 +1,8 @@
+// アプリの設定（Release に同梱する）。
+//   userSettingsLocation：ユーザー用の設定（ウィンドウの大きさなど）の保存先
+//     "Portable"：exe と同じフォルダの UserData\settings.json（この設定がない・読めないときもこちら）
+//     "AppData" ：%LOCALAPPDATA%\DeskTopStar\settings.json
+//   ※ Portable で書き込めないときは、ほかの場所へは保存しない
+{
+  "userSettingsLocation": "Portable"
+}

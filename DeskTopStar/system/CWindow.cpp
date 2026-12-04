@@ -79,6 +79,7 @@ bool CWindow::Create(HINSTANCE hInst, const WindowDesc& desc)
         return false;   // 二重生成を防ぐ
     }
 
+    m_TypeName = (desc.typeName != nullptr) ? desc.typeName : "";
     m_Width    = desc.width;
     m_Height   = desc.height;
     m_Mode     = desc.mode;
@@ -345,6 +346,22 @@ bool CWindow::ShouldKeepReceiving() const
         }
     }
 
+    // カーソルが自前 UI の部品の上にあるときは受け取る。
+    //   画素の読み戻しは 1〜2 フレーム遅れるので、出たばかりのボタンに乗った直後でも
+    //   クリックが下のウィンドウへ抜けないようにする（部品の判定は形で行うので遅れない）
+    if (m_UICanvas != nullptr)
+    {
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        ScreenToClient(m_hWnd, &cursor);
+        const bool inside = cursor.x >= 0 && cursor.y >= 0 &&
+            cursor.x < static_cast<LONG>(m_Width) && cursor.y < static_cast<LONG>(m_Height);
+        if (inside && m_UICanvas->HitTest(static_cast<float>(cursor.x), static_cast<float>(cursor.y)))
+        {
+            return true;
+        }
+    }
+
     return false;
 }
 
@@ -401,6 +418,24 @@ void CWindow::CancelUICapture()
     }
 }
 
+void CWindow::CancelUIEdit()
+{
+    if (!m_UIEditing)
+    {
+        return;
+    }
+
+    // 先にフラグを下ろす（ReleaseCapture で届く WM_CAPTURECHANGED から再び呼ばれても何もしないように）
+    m_UIEditing = false;
+#if USE_DEBUG_UI
+    UIDebugEditor::CancelAltPress();
+#endif
+    if (m_hWnd != nullptr && GetCapture() == m_hWnd)
+    {
+        ReleaseCapture();
+    }
+}
+
 void CWindow::OnLButtonDown(int x, int y)
 {
     if (IsImGuiUsingMouse())
@@ -409,10 +444,14 @@ void CWindow::OnLButtonDown(int x, int y)
     }
 
 #if USE_DEBUG_UI
-    // Debug：Alt+左クリックで自前 UI の部品を選ぶ（色の調整用。押したことにはせず、ドラッグもしない）
+    // Debug：Alt+左ボタンで自前 UI の部品を選ぶ・ドラッグで動かす（UI Editor。押したことにはせず、ウィンドウのドラッグもしない）
     if (m_UICanvas != nullptr && (GetKeyState(VK_MENU) & 0x8000) != 0)
     {
-        UIDebugEditor::Pick(*m_UICanvas, static_cast<float>(x), static_cast<float>(y));
+        if (UIDebugEditor::BeginAltPress(*m_UICanvas, static_cast<float>(x), static_cast<float>(y)))
+        {
+            m_UIEditing = true;
+            SetCapture(m_hWnd);   // 部品の外やウィンドウの外へ動かしても、離すまで受け取る
+        }
         return;
     }
 #endif
@@ -446,6 +485,15 @@ void CWindow::OnLButtonDown(int x, int y)
 
 void CWindow::OnMouseMove(int x, int y)
 {
+#if USE_DEBUG_UI
+    // Debug：UI Editor で部品をドラッグしている
+    if (m_UIEditing)
+    {
+        UIDebugEditor::AltMove(static_cast<float>(x), static_cast<float>(y));
+        return;
+    }
+#endif
+
     // 自前 UI へカーソルの動きを渡す（押している部品があれば、その部品が動きを受け取る）
     if (m_UICanvas != nullptr)
     {
@@ -492,6 +540,17 @@ void CWindow::OnMouseMove(int x, int y)
 
 void CWindow::OnLButtonUp(int x, int y)
 {
+#if USE_DEBUG_UI
+    // Debug：UI Editor の操作を終える
+    if (m_UIEditing)
+    {
+        m_UIEditing = false;   // 先に下ろす（ReleaseCapture で届く WM_CAPTURECHANGED で取り消さないように）
+        UIDebugEditor::AltRelease(static_cast<float>(x), static_cast<float>(y));
+        ReleaseCapture();
+        return;
+    }
+#endif
+
     // 自前 UI の部品を押していたなら、UI へ離したことを渡す（部品の上で離せばクリック）
     if (m_UICaptured)
     {
@@ -652,6 +711,7 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
         {
             m_DragState = DragState::None;
             CancelUICapture();
+            CancelUIEdit();
         }
         break;
 

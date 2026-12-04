@@ -1,0 +1,25 @@
+{
+  "uiElements": {
+    "MainButtons": {
+      "offset": [
+        -2,
+        2
+      ]
+    },
+    "TestPanel": {
+      "offset": [
+        2,
+        2
+      ]
+    }
+  },
+  "windowTypes": {
+    "Main": {
+      "keepAspect": true,
+      "maxHeight": 1080,
+      "maxWidth": 960,
+      "minHeight": 360,
+      "minWidth": 320
+    }
+  }
+}

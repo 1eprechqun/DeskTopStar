@@ -7,6 +7,10 @@
 #include "Application.h"
 #include "system/CWindow.h"
 #include "system/DebugConfig.h"
+#include "system/WindowSizeConfig.h"
+#include "system/DeveloperSettings.h"
+#include "system/UserSettings.h"
+#include "system/WindowManager.h"
 #include "game.h"
 
 //-----------------------------------------------------------------------------
@@ -18,13 +22,20 @@ constexpr auto WindowName = TEXT("2026 GM31 ひな形window");        //!< メ�
 // Class Static
 //-----------------------------------------------------------------------------
 HINSTANCE                Application::m_hInst;          //!< インスタンスハンドル
-std::unique_ptr<CWindow> Application::m_MainWindow;     //!< メインウィンドウ
 uint32_t                 Application::m_Width;          //!< メインウィンドウの初期横幅
 uint32_t                 Application::m_Height;         //!< メインウィンドウの初期縦幅
 
-// 全体の表示モード（起動時の値）
-//   開発中は Visual Studio と並べやすいようにウィンドウモードで起動する
-DisplayMode              Application::m_DisplayMode = DisplayMode::Windowed;
+namespace
+{
+    // メインウィンドウの大きさの初期値（開発者用の設定ファイルがないときに使う）
+    //   16:9。50% で 1280x720（これまでの起動時の大きさ）になる
+    constexpr WindowSizeSpec kMainWindowSize = { 640, 360, 1920, 1080, true };
+    constexpr float          kMainWindowDefaultPercent = 50.0f;
+
+    // 全体の表示モード（起動時の値。持ち主は WindowManager）
+    //   開発中は Visual Studio と並べやすいようにウィンドウモードで起動する
+    constexpr DisplayMode    kInitialDisplayMode = DisplayMode::Windowed;
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 // Application class
@@ -90,6 +101,9 @@ bool Application::InitApp()
  */
 void Application::TermApp()
 {
+    // 大きさが変わっていれば保存する（バーを離したときに保存済みなら何もしない）
+    UserSettings::SaveIfChanged();
+
     // ウィンドウの終了処理。
     TermWnd();
 }
@@ -97,7 +111,7 @@ void Application::TermApp()
 /**
  * @brief ウィンドウを初期化します。
  * @return 初期化に成功した場合にtrueを返します。
- * @details ウィンドウクラスの登録とメインウィンドウの生成を CWindow に任せます。
+ * @details ウィンドウクラスの登録は CWindow、メインウィンドウの生成は WindowManager に任せます。
  */
 bool Application::InitWnd()
 {
@@ -117,21 +131,37 @@ bool Application::InitWnd()
         return false;
     }
 
+    // 開発者用の設定ファイル（ウィンドウの種類ごとの大きさの範囲）を読む。
+    //   ファイルの値はコードの初期値より優先するので、種類を登録する前に読む
+    DeveloperSettings::Load();
+
+    // ユーザー用の設定（ウィンドウの大きさの％）を読む。保存先は assets/config/app_config.json で決める。
+    //   ファイルの値はコードの初期値より優先するので、これも種類を登録する前に読む
+    UserSettings::Initialize();
+    UserSettings::Load();
+
+    // メインウィンドウの大きさ：種類の初期値を登録し、今の設定（最小〜最大と割合）から決める
+    WindowSizeConfig::RegisterType(kMainWindowType, kMainWindowSize, kMainWindowDefaultPercent);
+    WindowSizeConfig::CalcSize(kMainWindowType, m_Width, m_Height);
+
+    // ここまでの値を保存済みとみなす（変えなければ、終了時にファイルを作らない）
+    UserSettings::ResetChangeTracking();
+
+    // ウィンドウの管理を始める（全体モードの起動時の値を渡す）
+    WindowManager::Initialize(m_hInst, kInitialDisplayMode);
+
     // メインウィンドウの設定。
-    WindowDesc desc{};
+    //   大きさは種類名から、全体モードは今の全体モードから WindowManager が決める。
+    //   生成元はないので、ピンはオフで生成される
+    WindowCreateDesc desc{};
     desc.title    = WindowName;
-    desc.width    = m_Width;
-    desc.height   = m_Height;
-    desc.mode     = m_DisplayMode;        // 現在の全体モードで生成する
-    desc.pinned   = false;                // ピンは既定オフ
+    desc.typeName = kMainWindowType;
     desc.isMain   = true;                 // 閉じたらアプリを終了する
     desc.useImGui = (USE_DEBUG_UI != 0);  // デバッグUI（ImGui）はメインウィンドウで受け取る（Debug のみ）
 
     // メインウィンドウを生成（表示・更新・フォーカスまで CWindow::Create が行う）
-    m_MainWindow = std::make_unique<CWindow>();
-    if (!m_MainWindow->Create(m_hInst, desc))
+    if (WindowManager::Create(desc, nullptr) == nullptr)
     {
-        m_MainWindow.reset();
         return false;
     }
 
@@ -144,8 +174,8 @@ bool Application::InitWnd()
  */
 void Application::TermWnd()
 {
-    // メインウィンドウを破棄（既に閉じられていれば何もしない）
-    m_MainWindow.reset();
+    // 全ウィンドウを破棄（既に閉じられていれば何もしない）
+    WindowManager::Shutdown();
 
     // ウィンドウの登録を解除
     if (m_hInst != nullptr)
@@ -184,15 +214,36 @@ void Application::MainLoop()
 }
 
 /**
- * @brief 全体の表示モードを変更し、既存のウィンドウへ適用します。
+ * @brief メインウィンドウの横幅を取得します。
  */
-void Application::SetDisplayMode(DisplayMode mode)
+uint32_t Application::GetWidth()
 {
-    m_DisplayMode = mode;
+    const CWindow* window = WindowManager::GetMainWindow();
+    return (window && window->IsAlive()) ? window->GetWidth() : m_Width;
+}
 
-    // 既存のウィンドウへ適用（ピンの状態は各ウィンドウが持ったまま）
-    if (m_MainWindow && m_MainWindow->IsAlive())
-    {
-        m_MainWindow->SetDisplayMode(mode);
-    }
+/**
+ * @brief メインウィンドウの縦幅を取得します。
+ */
+uint32_t Application::GetHeight()
+{
+    const CWindow* window = WindowManager::GetMainWindow();
+    return (window && window->IsAlive()) ? window->GetHeight() : m_Height;
+}
+
+/**
+ * @brief メインウィンドウのハンドルを取得します。
+ */
+HWND Application::GetWindow()
+{
+    const CWindow* window = WindowManager::GetMainWindow();
+    return window ? window->GetHWnd() : nullptr;
+}
+
+/**
+ * @brief メインウィンドウを取得します。
+ */
+CWindow* Application::GetMainWindow()
+{
+    return WindowManager::GetMainWindow();
 }

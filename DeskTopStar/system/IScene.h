@@ -20,6 +20,13 @@ public:
 	virtual void draw(uint64_t delta) = 0;
 	virtual void init() = 0;
 	virtual void dispose() = 0;
+
+	// Debug の ImGui のパネル（Debug のみ。表示中のシーンだけ呼ばれる。使わないシーンは書かなくてよい）
+	virtual void debugui() {}
+
+	// 上に別の中身が載って隠れたとき・また表示されるとき（使わないシーンは書かなくてよい）
+	virtual void suspend() {}
+	virtual void resume() {}
 };
 
 class SceneBase : public IScene {

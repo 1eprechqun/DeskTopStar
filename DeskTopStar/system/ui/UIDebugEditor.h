@@ -2,9 +2,10 @@
 //==============================================================================
 // UIDebugEditor.h
 //
-//  Debug 用：自前 UI の部品を Alt+左クリックで選び、ImGui のパネル「UI Color」で色を調整する。
-//  色は部品ごとの調整色（元の色に掛ける色）を変える。白なら元の色のまま。
-//  変えた色はまだ保存しない（アプリを閉じると元に戻る）。
+//  Debug 用：自前 UI の部品を選んで、位置・大きさ・色を調整する（ImGui のパネル「UI Editor」）。
+//  ・Alt+左クリック：その位置の部品を選ぶ（選んでいる部品をもう一度押すと親へ。何もない所なら選択を外す）
+//  ・Alt+左ドラッグ：選んでいる部品を動かす（選んでいない部品の上で始めたら、その部品を選んで動かす）
+//  ・パネル：基準位置・ずらし量・大きさ・調整色の変更、コードの値に戻す、ファイルへの保存・戻し
 //==============================================================================
 
 #include "../DebugConfig.h"
@@ -14,12 +15,18 @@ class UICanvas;
 
 namespace UIDebugEditor
 {
-    /// Alt+左クリックで呼ぶ。位置の部品を選ぶ
-    /// （選んでいる部品をもう一度押すと親へ。何もない所なら選択を外す）
-    void Pick(UICanvas& canvas, float x, float y);
+    /// Alt+左ボタンを押したときに呼ぶ。部品を選んで操作を始めたら true（離すまでマウスを受け取ること）
+    bool BeginAltPress(UICanvas& canvas, float x, float y);
+    /// 押している間にカーソルが動いた（少し動いたら、選んでいる部品のドラッグになる）
+    void AltMove(float x, float y);
+    /// 左ボタンを離した（動かさずに離したら、選び方の決まりに従って選び直す）
+    void AltRelease(float x, float y);
+    /// 押している途中でキャプチャを失った（ドラッグしていたら元の位置に戻す）
+    void CancelAltPress();
+
     /// 選択中の部品を枠で囲む（UICanvas::Draw から、UIRenderer::Begin〜End の間で呼ぶ）
     void DrawSelection(UICanvas& canvas);
-    /// ImGui のパネル「UI Color」（DebugUI に登録して呼ぶ）
+    /// ImGui のパネル「UI Editor」（DebugUI に登録して呼ぶ）
     void DrawPanel();
     /// UICanvas を破棄する前に呼ぶ（そのキャンバスの部品を選んでいたら選択を外す）
     void OnCanvasDestroyed(UICanvas& canvas);
