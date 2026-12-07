@@ -2,9 +2,16 @@
 //==============================================================================
 // UserSettings.h
 //
-//  ユーザー用の設定ファイル（settings.json）の読み書き。今はウィンドウの種類ごとの大きさ（0〜100%）を持つ。
+//  ユーザー用の設定ファイル（settings.json）の読み書き。
+//    ・ウィンドウの種類ごとの大きさ（0〜100%）
+//    ・登録したウィンドウ（WindowManager::RegisterDefinition）ごとの、前回の位置と開いていたか
+//    ・開いていたウィンドウを次回起動時に開き直すか（全体のオン・オフ）
 //
-//    { "windowSizes": { "Main": 50.0 } }
+//    {
+//      "windowSizes": { "Main": 50.0 },
+//      "restoreOpenWindows": false,
+//      "windows": { "Settings": { "x": 100, "y": 200, "open": true, "parent": "" } }
+//    }
 //
 //  保存先は、同梱する assets/config/app_config.json の "userSettingsLocation" で決める。
 //    "Portable"：exe と同じフォルダの UserData\settings.json（設定がない・読めないときもこちら）
@@ -13,10 +20,12 @@
 //
 //  ・起動時：Initialize → Load（種類を登録する前）→ 種類を登録 → ResetChangeTracking
 //  ・大きさのバーを離したとき・終了時：SaveIfChanged（読み込み・保存の後から変わったときだけ書く）
+//    終了時は、先に WindowManager::StoreWindowStates で開いているウィンドウの位置を記録する
 //==============================================================================
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 /**
  * @brief ユーザー用の設定ファイルの保存先です。
@@ -25,6 +34,20 @@ enum class UserSettingsLocation
 {
     Portable,   ///< exe と同じフォルダの UserData
     AppData,    ///< %LOCALAPPDATA%\DeskTopStar
+};
+
+/**
+ * @brief 登録したウィンドウ 1 つぶんの、前回の状態です。
+ */
+struct UserWindowState
+{
+    bool        hasPosition = false;   ///< 位置を覚えているか（一度でも閉じた・終了時に開いていた）
+    int         x           = 0;       ///< 左上の位置（スクリーン座標）
+    int         y           = 0;
+    bool        open        = false;   ///< 終了時に開いていたか
+    std::string parent;                ///< 開いたときの生成元の登録名（メインウィンドウなどから開いたときは空）
+
+    bool operator==(const UserWindowState&) const = default;
 };
 
 namespace UserSettings
@@ -50,4 +73,15 @@ namespace UserSettings
 
     /// 最後の読み込み・保存の結果（Debug の表示用）
     const std::string& GetLastMessage();
+
+    // ---- 登録したウィンドウ --------------------------------------------------------
+    /// 開いていたウィンドウを次回起動時に開き直すか（初期値はオフ）
+    bool GetRestoreOpenWindows();
+    void SetRestoreOpenWindows(bool restore);
+
+    /// 登録名ごとの前回の状態（覚えていなければ nullptr）
+    const UserWindowState* GetWindowState(const std::string& name);
+    void SetWindowState(const std::string& name, const UserWindowState& state);
+    /// 状態を覚えている登録名の一覧
+    std::vector<std::string> GetWindowStateNames();
 }

@@ -11,6 +11,8 @@ namespace
     const std::filesystem::path kAppConfigPath = "assets/config/app_config.json";   // 同梱する設定（作業フォルダから）
     constexpr const char* kLocationKey    = "userSettingsLocation";
     constexpr const char* kWindowSizesKey = "windowSizes";
+    constexpr const char* kRestoreKey     = "restoreOpenWindows";
+    constexpr const char* kWindowsKey     = "windows";
     constexpr const char* kAppFolderName  = "DeskTopStar";     // AppData の下に作るフォルダ
     constexpr const char* kPortableFolder = "UserData";        // exe の横に作るフォルダ
     constexpr const char* kFileName       = "settings.json";
@@ -19,8 +21,21 @@ namespace
     std::filesystem::path g_path;
     std::string           g_lastMessage = "Not loaded yet.";
 
-    /// 最後に読み込んだ・保存した（とみなした）値。変わったかどうかの比較に使う
-    std::map<std::string, float> g_savedPercents;
+    /// 保存する値をまとめたもの（変わったかどうかの比較に使う）
+    struct Snapshot
+    {
+        std::map<std::string, float>           percents;   // 種類名 → 大きさの %
+        bool                                   restore = false;
+        std::map<std::string, UserWindowState> windows;    // 登録名 → 前回の状態
+
+        bool operator==(const Snapshot&) const = default;
+    };
+
+    bool                                   g_restoreOpenWindows = false;   // 開いていたウィンドウを開き直すか
+    std::map<std::string, UserWindowState> g_windowStates;                 // 登録名 → 前回の状態
+
+    /// 最後に読み込んだ・保存した（とみなした）値
+    Snapshot g_saved;
 
     void SetMessage(const std::string& message)
     {
@@ -43,6 +58,16 @@ namespace
     double RoundPercent(float percent)
     {
         return std::round(static_cast<double>(percent) * 10.0) / 10.0;
+    }
+
+    /// 今の値
+    Snapshot CurrentSnapshot()
+    {
+        Snapshot snapshot;
+        snapshot.percents = CurrentPercents();
+        snapshot.restore  = g_restoreOpenWindows;
+        snapshot.windows  = g_windowStates;
+        return snapshot;
     }
 }
 
@@ -135,6 +160,7 @@ bool UserSettings::Load()
     }
 
     int count = 0;
+    int windowCount = 0;
     if (root.is_object())
     {
         const auto sizes = root.find(kWindowSizesKey);
@@ -149,9 +175,50 @@ bool UserSettings::Load()
                 }
             }
         }
+
+        // 開いていたウィンドウを開き直すか
+        const auto restore = root.find(kRestoreKey);
+        if (restore != root.end() && restore->is_boolean())
+        {
+            g_restoreOpenWindows = restore->get<bool>();
+        }
+
+        // 登録したウィンドウの前回の状態（足りない項目は初期値のまま）
+        const auto windows = root.find(kWindowsKey);
+        if (windows != root.end() && windows->is_object())
+        {
+            for (const auto& [name, value] : windows->items())
+            {
+                if (!value.is_object())
+                {
+                    continue;
+                }
+                UserWindowState state;
+                const auto x = value.find("x");
+                const auto y = value.find("y");
+                if (x != value.end() && y != value.end() && x->is_number_integer() && y->is_number_integer())
+                {
+                    state.hasPosition = true;
+                    state.x = x->get<int>();
+                    state.y = y->get<int>();
+                }
+                const auto open = value.find("open");
+                if (open != value.end() && open->is_boolean())
+                {
+                    state.open = open->get<bool>();
+                }
+                const auto parent = value.find("parent");
+                if (parent != value.end() && parent->is_string())
+                {
+                    state.parent = parent->get<std::string>();
+                }
+                g_windowStates[name] = state;
+                ++windowCount;
+            }
+        }
     }
 
-    SetMessage("Loaded " + std::to_string(count) + " window size(s).");
+    SetMessage("Loaded " + std::to_string(count) + " window size(s), " + std::to_string(windowCount) + " window state(s).");
     return true;
 }
 
@@ -175,10 +242,30 @@ bool UserSettings::Save()
         sizes = nlohmann::json::object();
     }
 
-    const std::map<std::string, float> percents = CurrentPercents();
-    for (const auto& [name, percent] : percents)
+    const Snapshot snapshot = CurrentSnapshot();
+    for (const auto& [name, percent] : snapshot.percents)
     {
         sizes[name] = RoundPercent(percent);
+    }
+
+    // 開いていたウィンドウを開き直すか・登録したウィンドウの前回の状態
+    root[kRestoreKey] = snapshot.restore;
+    nlohmann::json& windows = root[kWindowsKey];
+    if (!windows.is_object())
+    {
+        windows = nlohmann::json::object();
+    }
+    for (const auto& [name, state] : snapshot.windows)
+    {
+        nlohmann::json entry = nlohmann::json::object();
+        if (state.hasPosition)
+        {
+            entry["x"] = state.x;
+            entry["y"] = state.y;
+        }
+        entry["open"]   = state.open;
+        entry["parent"] = state.parent;
+        windows[name] = entry;
     }
 
     std::string error;
@@ -189,14 +276,14 @@ bool UserSettings::Save()
         return false;
     }
 
-    g_savedPercents = percents;
+    g_saved = snapshot;
     SetMessage("Saved.");
     return true;
 }
 
 bool UserSettings::SaveIfChanged()
 {
-    if (CurrentPercents() == g_savedPercents)
+    if (CurrentSnapshot() == g_saved)
     {
         return true;
     }
@@ -205,10 +292,42 @@ bool UserSettings::SaveIfChanged()
 
 void UserSettings::ResetChangeTracking()
 {
-    g_savedPercents = CurrentPercents();
+    g_saved = CurrentSnapshot();
 }
 
 const std::string& UserSettings::GetLastMessage()
 {
     return g_lastMessage;
+}
+
+bool UserSettings::GetRestoreOpenWindows()
+{
+    return g_restoreOpenWindows;
+}
+
+void UserSettings::SetRestoreOpenWindows(bool restore)
+{
+    g_restoreOpenWindows = restore;
+}
+
+const UserWindowState* UserSettings::GetWindowState(const std::string& name)
+{
+    const auto it = g_windowStates.find(name);
+    return (it != g_windowStates.end()) ? &it->second : nullptr;
+}
+
+void UserSettings::SetWindowState(const std::string& name, const UserWindowState& state)
+{
+    g_windowStates[name] = state;
+}
+
+std::vector<std::string> UserSettings::GetWindowStateNames()
+{
+    std::vector<std::string> names;
+    names.reserve(g_windowStates.size());
+    for (const auto& [name, state] : g_windowStates)
+    {
+        names.push_back(name);
+    }
+    return names;
 }

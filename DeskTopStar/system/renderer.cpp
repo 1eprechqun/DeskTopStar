@@ -251,17 +251,19 @@ void Renderer::Begin(CRenderTarget& target)
 /**
  * @brief 描画を終了して、画面に表示します。
  * @param target Begin に渡した描画先です。
+ * @param syncInterval 1 なら垂直同期を待ち、0 なら待たずに表示を頼みます。
  *
  * @details
  * Present の前に、カーソル位置の画素を読み戻します（描画部分の判定用）。
  * Presentでバックバッファとフロントバッファを入れ替えます。
+ * ウィンドウが複数あるときは、1 フレームで垂直同期を待つのは 1 枚だけにします（WindowManager が決める）。
  */
-void Renderer::End(CRenderTarget& target)
+void Renderer::End(CRenderTarget& target, UINT syncInterval)
 {
     // カーソル位置の 1 画素を読み戻しておく（描き終わった後・Present の前）。
     target.CaptureCursorPixel();
 
-    target.Present(1);
+    target.Present(syncInterval);
 
     m_CurrentTarget = nullptr;
 }

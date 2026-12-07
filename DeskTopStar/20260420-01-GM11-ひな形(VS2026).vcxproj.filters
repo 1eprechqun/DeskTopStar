@@ -288,6 +288,12 @@
     <ClInclude Include="system\SceneContent.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\DebugWindowSelector.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\QuickSettingsMenu.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
     <ClInclude Include="system\JsonFile.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
@@ -507,6 +513,12 @@
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
     <ClCompile Include="system\SceneContent.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\DebugWindowSelector.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\QuickSettingsMenu.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
     <ClCompile Include="system\JsonFile.cpp">

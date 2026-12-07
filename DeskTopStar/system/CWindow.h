@@ -107,6 +107,18 @@ public:
     using RightClickHandler = std::function<void(int x, int y)>;
     void SetOnRightClick(RightClickHandler handler) { m_OnRightClick = std::move(handler); }
 
+    /// このウィンドウでマウスの左・右ボタンが押されたときに呼ばれる処理
+    /// （ImGui のパネルの上で押したときは呼ばない。WindowManager が「選んでいるウィンドウ」を決めるのに使う）
+    using MouseDownHandler = std::function<void()>;
+    void SetOnMouseDown(MouseDownHandler handler) { m_OnMouseDown = std::move(handler); }
+
+    // ---- 閉じる ------------------------------------------------------------------
+    /// 閉じる操作（Alt+F4 など。WM_CLOSE）を受けたときに呼ばれる処理。
+    /// 設定すると、すぐには破棄せずにこの処理へ任せる（WindowManager が破棄を予約する）。
+    /// 設定しないときは、すぐに破棄する（メインウィンドウはアプリを終了する）
+    using CloseHandler = std::function<void()>;
+    void SetOnCloseRequested(CloseHandler handler) { m_OnCloseRequested = std::move(handler); }
+
     // ---- 自前 UI -----------------------------------------------------------------
     /// マウスの入力を渡す自前 UI（nullptr で外す。UI を破棄する前に外すこと）。
     /// UI の部品の上で押した左ボタンは UI へ渡し、ドラッグにはしない。UI の部品の上の右クリックは無視する
@@ -166,6 +178,7 @@ private:
     void OnLButtonDown(int x, int y);
     void OnMouseMove(int x, int y);
     void OnLButtonUp(int x, int y);
+    void OnRButtonDown();
     void OnRButtonUp(int x, int y);
     /// 自前 UI に渡していた左ボタンの操作を、クリックにせずにやめる（キャプチャを失ったときなど）
     void CancelUICapture();
@@ -194,6 +207,8 @@ private:
     POINT       m_DragStartCursor{};                    // 押したときのカーソル位置（スクリーン座標）
     POINT       m_DragStartWindowPos{};                 // 押したときのウィンドウ左上（スクリーン座標）
     RightClickHandler m_OnRightClick;                   // 右クリックされたときの処理
+    MouseDownHandler  m_OnMouseDown;                    // マウスのボタンが押されたときの処理
+    CloseHandler m_OnCloseRequested;                    // 閉じる操作を受けたときの処理（ないときはすぐに破棄する）
     UICanvas*   m_UICanvas          = nullptr;          // マウスの入力を渡す自前 UI（持ち主は外側）
     bool        m_UICaptured        = false;            // 自前 UI の部品を左ボタンで押している最中か
     bool        m_UIEditing         = false;            // Debug：UI Editor の操作（Alt+左ボタン）の最中か

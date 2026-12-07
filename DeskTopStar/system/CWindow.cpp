@@ -443,6 +443,12 @@ void CWindow::OnLButtonDown(int x, int y)
         return;
     }
 
+    // 押されたことを知らせる（自前 UI の部品の上・Alt+左ボタンでも知らせる）
+    if (m_OnMouseDown)
+    {
+        m_OnMouseDown();
+    }
+
 #if USE_DEBUG_UI
     // Debug：Alt+左ボタンで自前 UI の部品を選ぶ・ドラッグで動かす（UI Editor。押したことにはせず、ウィンドウのドラッグもしない）
     if (m_UICanvas != nullptr && (GetKeyState(VK_MENU) & 0x8000) != 0)
@@ -571,6 +577,20 @@ void CWindow::OnLButtonUp(int x, int y)
     // Pressed のまま離した場合は「クリック」。中身に渡す処理は必要になったときに追加する
     m_DragState = DragState::None;
     ReleaseCapture();
+}
+
+void CWindow::OnRButtonDown()
+{
+    if (IsImGuiUsingMouse())
+    {
+        return;
+    }
+
+    // 押されたことを知らせる
+    if (m_OnMouseDown)
+    {
+        m_OnMouseDown();
+    }
 }
 
 void CWindow::OnRButtonUp(int x, int y)
@@ -715,8 +735,21 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
 
+    case WM_RBUTTONDOWN:
+        OnRButtonDown();
+        break;
+
     case WM_RBUTTONUP:
         OnRButtonUp(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+        break;
+
+    case WM_CLOSE:
+        // 閉じる処理を任されていれば、すぐには破棄しない（WindowManager が中身・描画先と一緒に破棄する）
+        if (m_OnCloseRequested)
+        {
+            m_OnCloseRequested();
+            return 0;
+        }
         break;
 
     case WM_DESTROY:

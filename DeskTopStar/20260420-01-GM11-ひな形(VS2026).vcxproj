@@ -193,6 +193,8 @@
     <ClInclude Include="system\WindowManager.h" />
     <ClInclude Include="system\IWindowContent.h" />
     <ClInclude Include="system\SceneContent.h" />
+    <ClInclude Include="system\DebugWindowSelector.h" />
+    <ClInclude Include="system\QuickSettingsMenu.h" />
     <ClInclude Include="system\JsonFile.h" />
     <ClInclude Include="system\DeveloperSettings.h" />
     <ClInclude Include="system\UserSettings.h" />
@@ -278,6 +280,8 @@
     <ClCompile Include="system\WindowSizeDebugPanel.cpp" />
     <ClCompile Include="system\WindowManager.cpp" />
     <ClCompile Include="system\SceneContent.cpp" />
+    <ClCompile Include="system\DebugWindowSelector.cpp" />
+    <ClCompile Include="system\QuickSettingsMenu.cpp" />
     <ClCompile Include="system\JsonFile.cpp" />
     <ClCompile Include="system\DeveloperSettings.cpp" />
     <ClCompile Include="system\UserSettings.cpp" />

@@ -101,7 +101,10 @@ bool Application::InitApp()
  */
 void Application::TermApp()
 {
-    // 大きさが変わっていれば保存する（バーを離したときに保存済みなら何もしない）
+    // 開いている登録ウィンドウの位置と、開いていることを記録する（次回起動時に開き直すため）
+    WindowManager::StoreWindowStates();
+
+    // 大きさ・ウィンドウの状態が変わっていれば保存する（保存済みなら何もしない）
     UserSettings::SaveIfChanged();
 
     // ウィンドウの終了処理。

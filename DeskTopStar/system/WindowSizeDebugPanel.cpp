@@ -8,6 +8,8 @@
 #include "DeveloperSettings.h"
 #include "UserSettings.h"
 #include "AppPaths.h"
+#include "WindowManager.h"
+#include "DebugWindowSelector.h"
 #include "imgui/imgui.h"
 
 namespace
@@ -83,6 +85,9 @@ void WindowSizeDebugPanel::Draw(CWindow* window)
     ImGui::SetNextWindowPos(ImVec2(900.0f, 120.0f), ImGuiCond_FirstUseEver);
     ImGui::Begin("Window Size");
 
+    // 対象のウィンドウを選ぶ（ウィンドウをクリックしても選ばれる）
+    DebugWindowSelector::Draw();
+
     if (window == nullptr || !window->IsAlive())
     {
         ImGui::TextUnformatted("No target window.");
@@ -126,7 +131,7 @@ void WindowSizeDebugPanel::Draw(CWindow* window)
         WindowSizeConfig::SetSpec(typeName, spec);   // 下限・最小と最大の関係は補正される
         if (sizeChanged)
         {
-            WindowSizeConfig::ApplyTo(*window);
+            WindowManager::ApplySizeToType(typeName);   // 同じ種類の全ウィンドウ
         }
     }
 
@@ -153,7 +158,7 @@ void WindowSizeDebugPanel::Draw(CWindow* window)
     }
     if (ImGui::IsItemDeactivatedAfterEdit())
     {
-        WindowSizeConfig::ApplyTo(*window);
+        WindowManager::ApplySizeToType(typeName);   // 同じ種類の全ウィンドウ
         UserSettings::SaveIfChanged();   // ユーザー用の設定へ保存する
     }
 

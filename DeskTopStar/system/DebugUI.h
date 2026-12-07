@@ -26,6 +26,10 @@ public:
 
     static void Render();
 
+    // 画面の外にある ImGui のパネルを、画面の中へ戻すように頼む（次の Render の終わりに行う）。
+    //   起動して最初のフレームでも 1 回行う（前回の位置が、今はないモニターの上だった場合など）
+    static void RequestBringPanelsOnScreen();
+
     static void DisposeUI();
 };
 

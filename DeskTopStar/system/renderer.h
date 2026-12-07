@@ -164,7 +164,7 @@ public:
     static void Init();
     static void Dispose();
     static void Begin(CRenderTarget& target);   ///< •`‰ææ‚ðØ‚è‘Ö‚¦‚ÄƒNƒŠƒA‚·‚é
-    static void End(CRenderTarget& target);     ///< •`‰ææ‚ð Present ‚·‚é
+    static void End(CRenderTarget& target, UINT syncInterval = 1);   ///< •`‰ææ‚ð Present ‚·‚éisyncInterval ‚ª 0 ‚È‚ç‚’¼“¯Šú‚ð‘Ò‚½‚È‚¢j
     static void SetDepthEnable(bool Enable);
     static void SetDepthAllwaysWrite();
     static void SetATCEnable(bool Enable);
