@@ -1,4 +1,7 @@
 {
+  "settingsScreen": {
+    "aspect": 0.515
+  },
   "uiElements": {
     "MainButtons": {
       "offset": [
@@ -14,6 +17,13 @@
     }
   },
   "windowTypes": {
+    "DebugTest": {
+      "keepAspect": true,
+      "maxHeight": 720,
+      "maxWidth": 960,
+      "minHeight": 120,
+      "minWidth": 160
+    },
     "Main": {
       "keepAspect": true,
       "maxHeight": 1080,

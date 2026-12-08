@@ -2,11 +2,14 @@
 
 #if USE_DEBUG_UI
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
+#include <string>
 #include <vector>
 #include "UICanvas.h"
 #include "UIStyle.h"
 #include "UIOverrides.h"
+#include "UIText.h"
 #include "../DeveloperSettings.h"
 #include "../imgui/imgui.h"
 
@@ -60,20 +63,23 @@ namespace
 
     // ---- パネルの各欄 ----------------------------------------------------------------
 
-    void DrawLayoutSection(UIElement& element)
+    /// 配置の欄。値を変えたら true
+    bool DrawLayoutSection(UIElement& element)
     {
         ImGui::SeparatorText("Layout");
         if (!element.IsLayoutEditable())
         {
             ImGui::TextUnformatted("Layout is not editable.");
-            return;
+            return false;
         }
+        bool changed = false;
 
         // 基準位置（変えても見た目の位置は動かない）
         int anchor = static_cast<int>(element.GetAnchor());
         if (ImGui::Combo("Anchor", &anchor, UIOverrides::GetAnchorNames(), 9))
         {
             element.SetAnchorKeepPosition(static_cast<UIAnchor>(anchor));
+            changed = true;
         }
 
         // ずらし量・大きさ（ドラッグか入力。整数のピクセルに丸める）
@@ -81,25 +87,30 @@ namespace
         if (ImGui::DragFloat2("Offset", offset, 1.0f, -10000.0f, 10000.0f, "%.0f"))
         {
             element.SetOffset(std::round(offset[0]), std::round(offset[1]));
+            changed = true;
         }
         float size[2] = { element.GetWidth(), element.GetHeight() };
         if (ImGui::DragFloat2("Size", size, 1.0f, 1.0f, 10000.0f, "%.0f"))
         {
             element.SetSize((std::max)(1.0f, std::round(size[0])), (std::max)(1.0f, std::round(size[1])));
+            changed = true;
         }
 
         if (ImGui::Button("Reset layout"))
         {
             element.ResetLayoutToDefault();
+            changed = true;
         }
         ImGui::SameLine();
         ImGui::TextDisabled("(default: %s  %.0f, %.0f  %.0f x %.0f)",
             UIOverrides::AnchorToString(element.GetDefaultAnchor()),
             element.GetDefaultOffsetX(), element.GetDefaultOffsetY(),
             element.GetDefaultWidth(), element.GetDefaultHeight());
+        return changed;
     }
 
-    void DrawColorSection(UIElement& element)
+    /// 色の欄。値を変えたら true
+    bool DrawColorSection(UIElement& element)
     {
         ImGui::SeparatorText("Color");
         std::vector<UIColorSlot> slots;
@@ -107,19 +118,95 @@ namespace
         if (slots.empty())
         {
             ImGui::TextUnformatted("This element has no color.");
-            return;
+            return false;
         }
+        bool changed = false;
         for (size_t i = 0; i < slots.size(); ++i)
         {
             ImGui::PushID(slots[i].label);
-            ImGui::ColorEdit4(slots[i].label, &slots[i].tint->x);
+            if (ImGui::ColorEdit4(slots[i].label, &slots[i].tint->x))
+            {
+                changed = true;
+            }
             ImGui::SameLine();
             if (ImGui::Button("Reset"))
             {
                 *slots[i].tint = element.GetDefaultTint(i);   // コードで決めた色に戻す
+                changed = true;
             }
             ImGui::PopID();
         }
+        return changed;
+    }
+
+    /// std::string をそのまま ImGui の入力欄で使うための処理（文字が増えたら領域を広げる）
+    int ResizeStringCallback(ImGuiInputTextCallbackData* data)
+    {
+        if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+        {
+            auto* str = static_cast<std::string*>(data->UserData);
+            str->resize(static_cast<size_t>(data->BufTextLen));
+            data->Buf = str->data();
+        }
+        return 0;
+    }
+
+    /// 複数行の入力欄（std::string 版）。文字が変わったら true
+    bool InputTextMultiline(const char* label, std::string& str, const ImVec2& size, ImGuiInputTextFlags flags)
+    {
+        return ImGui::InputTextMultiline(label, str.data(), str.capacity() + 1, size,
+                                         flags | ImGuiInputTextFlags_CallbackResize,
+                                         ResizeStringCallback, &str);
+    }
+
+    /// 文字の欄（UIText を選んでいるときだけ出す）。値を変えたら true
+    bool DrawTextSection(UIElement& element)
+    {
+        UIText* text = dynamic_cast<UIText*>(&element);
+        if (text == nullptr)
+        {
+            return false;
+        }
+        bool changed = false;
+
+        ImGui::SeparatorText("Text");
+
+        // 入力中は ImGui が自分の作業領域を持つので、毎フレーム写した文字列を渡してよい
+        std::string work = text->GetText();
+        const ImVec2 size(-FLT_MIN, ImGui::GetTextLineHeight() * 4.0f);
+        const ImGuiInputTextFlags readOnly = text->IsTextEditable() ? 0 : ImGuiInputTextFlags_ReadOnly;
+        if (InputTextMultiline("##Text", work, size, readOnly))
+        {
+            text->SetText(work);   // 変わったときだけ画像を作り直す
+            changed = true;
+        }
+        if (!text->IsTextEditable())
+        {
+            ImGui::TextDisabled("Text is set by the program.");
+        }
+
+        float fontSize = text->GetFontSize();
+        if (ImGui::DragFloat("Font size", &fontSize, 0.5f, 1.0f, 512.0f, "%.1f"))
+        {
+            text->SetFontSize(fontSize);
+            changed = true;
+        }
+
+        int align = static_cast<int>(text->GetAlign());
+        if (ImGui::Combo("Align", &align, UIText::GetAlignNames(), 3))
+        {
+            text->SetAlign(static_cast<UIText::Align>(align));
+            changed = true;
+        }
+
+        if (ImGui::Button("Reset text"))
+        {
+            text->ResetTextToDefault();   // コードで決めた文字・大きさ・揃え方に戻す
+            changed = true;
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("(default: %.1f  %s)", text->GetDefaultFontSize(), UIText::AlignToString(text->GetDefaultAlign()));
+        return changed;
     }
 
     void DrawFileSection()
@@ -197,6 +284,7 @@ void UIDebugEditor::AltMove(float x, float y)
     if (g_selected->IsLayoutEditable())
     {
         g_selected->SetOffset(std::round(g_press.startOffsetX + dx), std::round(g_press.startOffsetY + dy));
+        UIOverrides::OnElementEdited(*g_selected);   // 同じ名前の部品へ写す
     }
 }
 
@@ -221,6 +309,7 @@ void UIDebugEditor::CancelAltPress()
     if (g_press.active && g_press.dragging && g_selected != nullptr && g_selected->IsLayoutEditable())
     {
         g_selected->SetOffset(g_press.startOffsetX, g_press.startOffsetY);   // 元の位置に戻す
+        UIOverrides::OnElementEdited(*g_selected);
     }
     g_press = AltPress{};
 }
@@ -277,8 +366,14 @@ void UIDebugEditor::DrawPanel()
 
         if (g_selected != nullptr)
         {
-            DrawLayoutSection(*g_selected);
-            DrawColorSection(*g_selected);
+            bool changed = false;
+            changed |= DrawLayoutSection(*g_selected);
+            changed |= DrawColorSection(*g_selected);
+            changed |= DrawTextSection(*g_selected);
+            if (changed)
+            {
+                UIOverrides::OnElementEdited(*g_selected);   // 同じ名前の部品（ほかのウィンドウの簡易設定 UI など）へ写す
+            }
         }
     }
 

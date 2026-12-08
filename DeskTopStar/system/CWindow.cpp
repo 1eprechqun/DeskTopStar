@@ -48,13 +48,17 @@ void CWindow::UnregisterWindowClass(HINSTANCE hInst)
 // スタイルの計算
 //   どちらのモードも枠なし（WS_POPUP）。モードで変わるのは拡張スタイルだけ。
 //     最前面モード   : WS_EX_TOOLWINDOW（Alt+Tab・タスクバーに出ない）＋ 最前面
-//     ウィンドウモード: WS_EX_APPWINDOW （Alt+Tab・タスクバーに出る）  ＋ ピンありだけ最前面
+//     ウィンドウモード: メインは WS_EX_APPWINDOW（Alt+Tab・タスクバーに出る）、
+//                       それ以外は WS_EX_TOOLWINDOW（出ない。メインがアクティブになると一緒に前に出る）
+//                       ＋ ピンありだけ最前面
 //------------------------------------------------------------------------------
-void CWindow::CalcStyle(DisplayMode mode, bool pinned, DWORD& style, DWORD& exStyle)
+void CWindow::CalcStyle(DisplayMode mode, bool pinned, bool isMain, DWORD& style, DWORD& exStyle)
 {
     style = WS_POPUP;
 
-    exStyle = (mode == DisplayMode::Topmost) ? WS_EX_TOOLWINDOW : WS_EX_APPWINDOW;
+    // タスクバー・Alt+Tab に出すのは、ウィンドウモードのメインウィンドウだけ
+    const bool showInTaskbar = (mode == DisplayMode::Windowed) && isMain;
+    exStyle = showInTaskbar ? WS_EX_APPWINDOW : WS_EX_TOOLWINDOW;
 
     // 最前面かどうかは、生成時だけ拡張スタイルで指定する
     // （生成後の切り替えは SetWindowPos で行う。SetWindowLongPtr では変えられない）
@@ -88,7 +92,7 @@ bool CWindow::Create(HINSTANCE hInst, const WindowDesc& desc)
     m_UseImGui = desc.useImGui;
 
     DWORD style = 0, exStyle = 0;
-    CalcStyle(m_Mode, m_Pinned, style, exStyle);
+    CalcStyle(m_Mode, m_Pinned, m_IsMain, style, exStyle);
 
     // クライアントサイズからウィンドウ全体のサイズを計算（枠なしなので同じ大きさになる）。
     RECT rc = { 0, 0, static_cast<LONG>(m_Width), static_cast<LONG>(m_Height) };
@@ -132,9 +136,20 @@ bool CWindow::Create(HINSTANCE hInst, const WindowDesc& desc)
     SetLayeredWindowAttributes(hWnd, 0, 255, LWA_ALPHA);
     m_Layered = true;
 
-    ShowWindow(hWnd, SW_SHOWNORMAL);
-    UpdateWindow(hWnd);
-    SetFocus(hWnd);
+    // 表示する。メインウィンドウは前面に出して操作できるようにする。
+    // それ以外（ボタンで開くウィンドウ・起動時に開き直すウィンドウなど）は、
+    // ユーザーが使っているアプリからフォーカスを奪わないように、アクティブにせずに表示する
+    if (m_IsMain)
+    {
+        ShowWindow(hWnd, SW_SHOWNORMAL);
+        UpdateWindow(hWnd);
+        SetFocus(hWnd);
+    }
+    else
+    {
+        ShowWindow(hWnd, SW_SHOWNA);
+        UpdateWindow(hWnd);
+    }
 
     return true;
 }
@@ -178,7 +193,7 @@ void CWindow::ApplyState()
     }
 
     DWORD style = 0, wantExStyle = 0;
-    CalcStyle(m_Mode, m_Pinned, style, wantExStyle);
+    CalcStyle(m_Mode, m_Pinned, m_IsMain, style, wantExStyle);
 
     // ---- 1. Alt+Tab・タスクバーへの出し方（WS_EX_TOOLWINDOW / WS_EX_APPWINDOW）----
     //   全体モードが変わったときだけ変化する。表示中に付け替えても
@@ -655,6 +670,24 @@ bool CWindow::ResizeClient(uint32_t width, uint32_t height, ResizeAnchor anchor)
                         SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
 }
 
+bool CWindow::SetClientRect(int x, int y, uint32_t width, uint32_t height)
+{
+    if (m_hWnd == nullptr || width == 0 || height == 0)
+    {
+        return false;
+    }
+
+    // クライアント領域の四角形からウィンドウ全体の四角形を計算（枠なしなので同じ）
+    const DWORD style   = static_cast<DWORD>(GetWindowLongPtr(m_hWnd, GWL_STYLE));
+    const DWORD exStyle = static_cast<DWORD>(GetWindowLongPtr(m_hWnd, GWL_EXSTYLE));
+    RECT rc = { x, y, x + static_cast<LONG>(width), y + static_cast<LONG>(height) };
+    AdjustWindowRectEx(&rc, style, FALSE, exStyle);
+
+    // 位置と大きさを同時に変える（WM_SIZE が届き、m_Width / m_Height が更新される）
+    return SetWindowPos(m_hWnd, nullptr, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top,
+                        SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
+}
+
 LRESULT CALLBACK CWindow::WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     CWindow* self = nullptr;
@@ -741,6 +774,14 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
 
     case WM_RBUTTONUP:
         OnRButtonUp(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+        break;
+
+    case WM_ACTIVATE:
+        // アクティブになった（WA_ACTIVE / WA_CLICKACTIVE）。アクティブでなくなったとき（WA_INACTIVE）は何もしない
+        if (LOWORD(wp) != WA_INACTIVE && m_OnActivated)
+        {
+            m_OnActivated();
+        }
         break;
 
     case WM_CLOSE:

@@ -84,7 +84,7 @@ void UICanvas::CancelCapture()
     UIElement* element = m_Captured;
     m_Captured = nullptr;
     element->m_Pressed = false;
-    element->OnMouseUp(-1.0f, -1.0f, false);   // 外で離したことにする（クリックにはならない）
+    element->OnCaptureCancelled();   // 部品ごとの中断の扱い（初期設定は外で離したことにする）
     SetHovered(nullptr);
 }
 

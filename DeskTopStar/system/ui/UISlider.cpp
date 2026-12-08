@@ -53,6 +53,7 @@ void UISlider::SetValueFromX(float x)
 
 void UISlider::OnMouseDown(float x, float /*y*/)
 {
+    m_PressStartValue = m_Value;   // 中断されたときに戻す値
     SetValueFromX(x);
 }
 
@@ -71,6 +72,12 @@ void UISlider::OnMouseUp(float /*x*/, float /*y*/, bool /*inside*/)
     {
         m_OnReleased(m_Value);
     }
+}
+
+void UISlider::OnCaptureCancelled()
+{
+    // 操作が中断されたら、押す前の値に戻す（確定の処理は呼ばない）
+    SetValue(m_PressStartValue, true);
 }
 
 void UISlider::OnDraw()

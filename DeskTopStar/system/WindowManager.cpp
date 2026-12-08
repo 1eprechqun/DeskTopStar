@@ -383,6 +383,42 @@ namespace
         }
     }
 
+    /// メインウィンドウがアクティブになったときに、ほかのウィンドウもメインについて前に出す。
+    ///   タスクバー・Alt+Tab に出るのはメインだけなので、メインを選んだらほかもまとめて前に出るようにする。
+    ///   今の重なり順のまま、メインのすぐ後ろへ並べ直す（フォーカスは移さない）。
+    ///   ピン・最前面モードで最前面のウィンドウは、もともと手前にあるので動かさない（動かすと最前面が外れるため）
+    void BringFollowersForward(const CWindow& mainWindow)
+    {
+        if (!mainWindow.IsAlive())
+        {
+            return;
+        }
+
+        // 今の重なり順（手前から奥）で、メイン以外の自分のウィンドウを集める
+        std::vector<HWND> followers;
+        for (HWND hWnd = GetTopWindow(nullptr); hWnd != nullptr; hWnd = GetWindow(hWnd, GW_HWNDNEXT))
+        {
+            for (const auto& slot : g_slots)
+            {
+                const CWindow& window = *slot->window;
+                if (window.GetHWnd() == hWnd && !window.IsMain() && !ShouldRemove(*slot) && !window.IsTopmostEffective())
+                {
+                    followers.push_back(hWnd);
+                    break;
+                }
+            }
+        }
+
+        // メインのすぐ後ろから順に並べる。
+        //   メインが最前面（ピンあり・最前面モード）のときは、最前面でないウィンドウの中の一番手前から並べる
+        HWND insertAfter = mainWindow.IsTopmostEffective() ? HWND_TOP : mainWindow.GetHWnd();
+        for (HWND hWnd : followers)
+        {
+            SetWindowPos(hWnd, insertAfter, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            insertAfter = hWnd;
+        }
+    }
+
     // ウィンドウを生成して一覧に加える（失敗したら nullptr）
     CWindow* CreateSlot(const WindowCreateDesc& desc, bool pinned, WindowId id, WindowId parentId, const std::string& definitionName)
     {
@@ -456,6 +492,12 @@ namespace
 
         // 入力の振り分け：ボタンを押したウィンドウを選び、右クリックは全ウィンドウ共通の処理へ渡す
         window->SetOnMouseDown([window]() { g_selected = window; });
+
+        // メインがアクティブになったら（タスクバー・Alt+Tab・クリックなど）、ほかのウィンドウも一緒に前に出す
+        if (window->IsMain())
+        {
+            window->SetOnActivated([window]() { BringFollowersForward(*window); });
+        }
         window->SetOnRightClick([window](int x, int y)
         {
             if (g_onRightClick)
@@ -772,6 +814,10 @@ void WindowManager::SetDisplayMode(DisplayMode mode)
             slot->window->SetDisplayMode(mode);
         }
     }
+
+    // 次回起動時に引き継ぐため、ユーザー用の設定に保存する（変わっていなければ書かない）
+    UserSettings::SetDisplayMode(mode);
+    UserSettings::SaveIfChanged();
 }
 
 //-----------------------------------------------------------------------------
@@ -1033,13 +1079,27 @@ void WindowManager::SetHoverGroup(const CWindow* window, UIHoverGroup* group)
     }
 }
 
+void WindowManager::ApplySize(CWindow& window)
+{
+    if (!window.IsAlive())
+    {
+        return;
+    }
+    // 表示中の中身が大きさを決めるなら任せる（本設定画面は、高さを設定の値にして幅を縦横比で決める）
+    if (IWindowContent* content = GetContent(&window); content != nullptr && content->ApplyWindowSize(window))
+    {
+        return;
+    }
+    WindowSizeConfig::ApplyTo(window);
+}
+
 void WindowManager::ApplySizeToType(const std::string& typeName)
 {
     for (const auto& slot : g_slots)
     {
         if (slot->window->IsAlive() && slot->window->GetTypeName() == typeName)
         {
-            WindowSizeConfig::ApplyTo(*slot->window);
+            ApplySize(*slot->window);
         }
     }
 }

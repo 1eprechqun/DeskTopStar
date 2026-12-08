@@ -12,6 +12,15 @@
 #include "../CMaterial.h"
 #include "../CVertexBuffer.h"
 #include "../CIndexBuffer.h"
+#include <wrl/client.h>
+#include <d2d1.h>
+#include <dwrite.h>
+#include <wincodec.h>
+
+#pragma comment(lib, "d2d1.lib")
+#pragma comment(lib, "dwrite.lib")
+#pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "ole32.lib")
 
 namespace
 {
@@ -27,9 +36,38 @@ namespace
 
         /// 読み込んだ UI 用の画像（パス → 画像）
         std::unordered_map<std::string, std::unique_ptr<CTexture>> textures;
+
+        /// 文字の画像を作るためのもの（UIText が使う）
+        Microsoft::WRL::ComPtr<ID2D1Factory>       d2dFactory;
+        Microsoft::WRL::ComPtr<IDWriteFactory>     dwriteFactory;
+        Microsoft::WRL::ComPtr<IWICImagingFactory> wicFactory;
     };
 
     std::unique_ptr<UIResources> g_resources;
+    bool g_comInitialized = false;   ///< Init で COM を初期化した（Dispose で終了する）
+
+    /// 文字の画像を作るための Direct2D・DirectWrite・WIC を作る（失敗しても UI のほかの描画は続ける）
+    void CreateTextFactories(UIResources& res)
+    {
+        // WIC は COM を使う。ほかで別の方式で初期化済みなら、その初期化のまま使う
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        g_comInitialized = SUCCEEDED(com);
+
+        if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, res.d2dFactory.GetAddressOf())))
+        {
+            std::cerr << "UIRenderer: D2D1CreateFactory failed." << std::endl;
+        }
+        if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+                reinterpret_cast<IUnknown**>(res.dwriteFactory.GetAddressOf()))))
+        {
+            std::cerr << "UIRenderer: DWriteCreateFactory failed." << std::endl;
+        }
+        if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                IID_PPV_ARGS(res.wicFactory.GetAddressOf()))))
+        {
+            std::cerr << "UIRenderer: WIC factory failed." << std::endl;
+        }
+    }
 
     /// UV が同じか（同じなら頂点バッファを書き換えない）
     bool SameUV(const UIRect& a, const UIRect& b)
@@ -78,6 +116,8 @@ bool UIRenderer::Init()
     std::vector<unsigned int> indices = { 0, 1, 2, 3 };
     res->indexBuffer.Create(indices);
 
+    CreateTextFactories(*res);
+
     g_resources = std::move(res);
     return true;
 }
@@ -85,6 +125,27 @@ bool UIRenderer::Init()
 void UIRenderer::Dispose()
 {
     g_resources.reset();
+
+    if (g_comInitialized)
+    {
+        CoUninitialize();
+        g_comInitialized = false;
+    }
+}
+
+ID2D1Factory* UIRenderer::GetD2DFactory()
+{
+    return g_resources ? g_resources->d2dFactory.Get() : nullptr;
+}
+
+IDWriteFactory* UIRenderer::GetDWriteFactory()
+{
+    return g_resources ? g_resources->dwriteFactory.Get() : nullptr;
+}
+
+IWICImagingFactory* UIRenderer::GetWICFactory()
+{
+    return g_resources ? g_resources->wicFactory.Get() : nullptr;
 }
 
 void UIRenderer::Begin()
@@ -168,6 +229,15 @@ void UIRenderer::DrawImage(CTexture* texture, const UIRect& rect, const Color& t
     DrawQuad(rect, uv, tint, texture);
 }
 
+void UIRenderer::DrawImage(ID3D11ShaderResourceView* image, const UIRect& rect, const Color& tint, const UIRect& uv)
+{
+    if (image == nullptr)
+    {
+        return;
+    }
+    DrawQuad(rect, uv, tint, nullptr, image);
+}
+
 void UIRenderer::DrawImageFit(CTexture* texture, const UIRect& rect, const Color& tint)
 {
     if (texture == nullptr || texture->GetWidth() <= 0 || texture->GetHeight() <= 0)
@@ -223,7 +293,8 @@ void UIRenderer::DrawBox(const UIRect& rect, float corner, const Color& color)
     DrawNineSlice(GetTexture(UIStyle::kBoxTexture), rect, UIStyle::kBoxTextureCorner, corner, color);
 }
 
-void UIRenderer::DrawQuad(const UIRect& rect, const UIRect& uv, const Color& color, CTexture* texture)
+void UIRenderer::DrawQuad(const UIRect& rect, const UIRect& uv, const Color& color, CTexture* texture,
+                          ID3D11ShaderResourceView* image)
 {
     if (!g_resources || rect.w <= 0.0f || rect.h <= 0.0f)
     {
@@ -250,12 +321,16 @@ void UIRenderer::DrawQuad(const UIRect& rect, const UIRect& uv, const Color& col
     // 色はマテリアルで渡す（テクスチャなしなら色そのまま、ありなら画像の色 × 色）
     MATERIAL mtrl{};
     mtrl.Diffuse       = color;
-    mtrl.TextureEnable = (texture != nullptr) ? TRUE : FALSE;
+    mtrl.TextureEnable = (texture != nullptr || image != nullptr) ? TRUE : FALSE;
     g_resources->material.SetMaterial(mtrl);   // b3 へのセットも行う
 
     if (texture != nullptr)
     {
         texture->SetGPU();
+    }
+    else if (image != nullptr)
+    {
+        Renderer::GetDeviceContext()->PSSetShaderResources(0, 1, &image);   // CTexture::SetGPU と同じ t0
     }
 
     Renderer::GetDeviceContext()->DrawIndexed(4, 0, 0);

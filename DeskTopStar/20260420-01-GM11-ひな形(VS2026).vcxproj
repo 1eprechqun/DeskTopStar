@@ -146,6 +146,7 @@
     <ClInclude Include="Application.h" />
     <ClInclude Include="fpscontrol.h" />
     <ClInclude Include="game.h" />
+    <ClInclude Include="debug\GameDebug.h" />
     <ClInclude Include="gameobject\enemy.h" />
     <ClInclude Include="gameobject\field.h" />
     <ClInclude Include="gameobject\gameobject.h" />
@@ -195,6 +196,8 @@
     <ClInclude Include="system\SceneContent.h" />
     <ClInclude Include="system\DebugWindowSelector.h" />
     <ClInclude Include="system\QuickSettingsMenu.h" />
+    <ClInclude Include="system\WindowActions.h" />
+    <ClInclude Include="system\SettingsScreen.h" />
     <ClInclude Include="system\JsonFile.h" />
     <ClInclude Include="system\DeveloperSettings.h" />
     <ClInclude Include="system\UserSettings.h" />
@@ -210,6 +213,7 @@
     <ClInclude Include="system\ui\UIPanel.h" />
     <ClInclude Include="system\ui\UIRenderer.h" />
     <ClInclude Include="system\ui\UISlider.h" />
+    <ClInclude Include="system\ui\UIText.h" />
     <ClInclude Include="system\ui\UIStyle.h" />
     <ClInclude Include="system\DirectWrite.h" />
     <ClInclude Include="system\dx11helper.h" />
@@ -247,6 +251,7 @@
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="game.cpp" />
+    <ClCompile Include="debug\GameDebug.cpp" />
     <ClCompile Include="gameobject\enemy.cpp" />
     <ClCompile Include="gameobject\field.cpp" />
     <ClCompile Include="gameobject\player.cpp" />
@@ -282,6 +287,8 @@
     <ClCompile Include="system\SceneContent.cpp" />
     <ClCompile Include="system\DebugWindowSelector.cpp" />
     <ClCompile Include="system\QuickSettingsMenu.cpp" />
+    <ClCompile Include="system\WindowActions.cpp" />
+    <ClCompile Include="system\SettingsScreen.cpp" />
     <ClCompile Include="system\JsonFile.cpp" />
     <ClCompile Include="system\DeveloperSettings.cpp" />
     <ClCompile Include="system\UserSettings.cpp" />
@@ -293,6 +300,7 @@
     <ClCompile Include="system\ui\UIElement.cpp" />
     <ClCompile Include="system\ui\UIRenderer.cpp" />
     <ClCompile Include="system\ui\UISlider.cpp" />
+    <ClCompile Include="system\ui\UIText.cpp" />
     <ClCompile Include="system\CylinderDrawer.cpp" />
     <ClCompile Include="system\DebugUI.cpp" />
     <ClCompile Include="system\DirectWrite.cpp" />

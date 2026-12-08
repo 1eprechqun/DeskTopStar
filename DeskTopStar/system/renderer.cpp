@@ -22,6 +22,7 @@ ComPtr<ID3D11DeviceContext> Renderer::m_DeviceContext;
 ComPtr<IDXGIDevice> Renderer::m_DXGIDevice;
 ComPtr<IDCompositionDevice> Renderer::m_DCompDevice;
 CRenderTarget*      Renderer::m_CurrentTarget = nullptr;
+bool                Renderer::m_DeviceLost = false;
 
 ComPtr<ID3D11Buffer> Renderer::m_WorldBuffer;
 ComPtr<ID3D11Buffer> Renderer::m_ViewBuffer;
@@ -263,7 +264,13 @@ void Renderer::End(CRenderTarget& target, UINT syncInterval)
     // カーソル位置の 1 画素を読み戻しておく（描き終わった後・Present の前）。
     target.CaptureCursorPixel();
 
-    target.Present(syncInterval);
+    const HRESULT hr = target.Present(syncInterval);
+    if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
+    {
+        // 描画デバイスが失われた（グラフィックドライバーの更新・GPU のリセットなど）。
+        // 作り直しはしないので、印だけ付けておく（Application が知らせて終了する）
+        m_DeviceLost = true;
+    }
 
     m_CurrentTarget = nullptr;
 }

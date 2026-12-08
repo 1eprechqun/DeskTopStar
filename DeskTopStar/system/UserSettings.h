@@ -3,11 +3,13 @@
 // UserSettings.h
 //
 //  ユーザー用の設定ファイル（settings.json）の読み書き。
+//    ・全体モード（最前面モード／ウィンドウモード）
 //    ・ウィンドウの種類ごとの大きさ（0〜100%）
 //    ・登録したウィンドウ（WindowManager::RegisterDefinition）ごとの、前回の位置と開いていたか
 //    ・開いていたウィンドウを次回起動時に開き直すか（全体のオン・オフ）
 //
 //    {
+//      "displayMode": "Windowed",
 //      "windowSizes": { "Main": 50.0 },
 //      "restoreOpenWindows": false,
 //      "windows": { "Settings": { "x": 100, "y": 200, "open": true, "parent": "" } }
@@ -19,13 +21,15 @@
 //  保存できなかったときは、ほかの場所へは逃がさず保存しない（ダウンロードした人の意図しない場所に書かないため）。
 //
 //  ・起動時：Initialize → Load（種類を登録する前）→ 種類を登録 → ResetChangeTracking
-//  ・大きさのバーを離したとき・終了時：SaveIfChanged（読み込み・保存の後から変わったときだけ書く）
+//  ・大きさのバーを離したとき・全体モードを切り替えたとき・終了時：SaveIfChanged（読み込み・保存の後から変わったときだけ書く）
 //    終了時は、先に WindowManager::StoreWindowStates で開いているウィンドウの位置を記録する
 //==============================================================================
 
 #include <filesystem>
 #include <string>
 #include <vector>
+
+enum class DisplayMode;   // 全体モード（system/CWindow.h）
 
 /**
  * @brief ユーザー用の設定ファイルの保存先です。
@@ -73,6 +77,12 @@ namespace UserSettings
 
     /// 最後の読み込み・保存の結果（Debug の表示用）
     const std::string& GetLastMessage();
+
+    // ---- 全体モード ----------------------------------------------------------------
+    /// 保存した全体モード（保存していない・読めないときは defaultMode）
+    DisplayMode GetDisplayMode(DisplayMode defaultMode);
+    /// 全体モードを覚える（保存は SaveIfChanged などで行う）
+    void SetDisplayMode(DisplayMode mode);
 
     // ---- 登録したウィンドウ --------------------------------------------------------
     /// 開いていたウィンドウを次回起動時に開き直すか（初期値はオフ）

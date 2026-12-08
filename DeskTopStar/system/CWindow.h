@@ -14,7 +14,7 @@ class UICanvas;   // 自前 UI（system/ui/UICanvas.h）
 enum class DisplayMode
 {
     Topmost,    ///< 最前面モード：全ウィンドウが最前面・Alt+Tab とタスクバーに出ない
-    Windowed,   ///< ウィンドウモード：Alt+Tab とタスクバーに出る・最前面ではない（ピンありだけ最前面）
+    Windowed,   ///< ウィンドウモード：メインだけ Alt+Tab とタスクバーに出る・最前面ではない（ピンありだけ最前面）
 };
 
 /**
@@ -112,6 +112,10 @@ public:
     using MouseDownHandler = std::function<void()>;
     void SetOnMouseDown(MouseDownHandler handler) { m_OnMouseDown = std::move(handler); }
 
+    /// このウィンドウがアクティブになったときに呼ばれる処理（タスクバー・Alt+Tab・クリックなど。WM_ACTIVATE）
+    using ActivatedHandler = std::function<void()>;
+    void SetOnActivated(ActivatedHandler handler) { m_OnActivated = std::move(handler); }
+
     // ---- 閉じる ------------------------------------------------------------------
     /// 閉じる操作（Alt+F4 など。WM_CLOSE）を受けたときに呼ばれる処理。
     /// 設定すると、すぐには破棄せずにこの処理へ任せる（WindowManager が破棄を予約する）。
@@ -130,6 +134,9 @@ public:
     /// @details 実際のサイズは WM_SIZE で m_Width / m_Height に入る。
     ///          描画先（スワップチェーン）は、描画の前にサイズの違いを見て合わせる（WindowManager）
     bool ResizeClient(uint32_t width, uint32_t height, ResizeAnchor anchor);
+    /// クライアント領域の左上の位置（スクリーン座標）と大きさを変える。
+    /// プログラムからの移動なので、位置ロック中でも動かす（本設定画面への切り替えなど）
+    bool SetClientRect(int x, int y, uint32_t width, uint32_t height);
 
     HWND        GetHWnd()        const { return m_hWnd; }
     /// 種類名（大きさの設定を引くときの名前）
@@ -152,8 +159,8 @@ private:
     static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp);   // 入口（static）
     LRESULT HandleMessage(UINT msg, WPARAM wp, LPARAM lp);                       // 実処理（インスタンス）
 
-    /// 全体モードとピンから、スタイル・拡張スタイルを計算する
-    static void CalcStyle(DisplayMode mode, bool pinned, DWORD& style, DWORD& exStyle);
+    /// 全体モードとピンから、スタイル・拡張スタイルを計算する（isMain：メインウィンドウか）
+    static void CalcStyle(DisplayMode mode, bool pinned, bool isMain, DWORD& style, DWORD& exStyle);
 
     /// 「全体モード＋ピン」から実際の状態（Alt+Tab・タスクバー表示、最前面）を適用する。
     /// モード変更・ピン変更のどちらもこの 1 つの関数を通す。
@@ -208,6 +215,7 @@ private:
     POINT       m_DragStartWindowPos{};                 // 押したときのウィンドウ左上（スクリーン座標）
     RightClickHandler m_OnRightClick;                   // 右クリックされたときの処理
     MouseDownHandler  m_OnMouseDown;                    // マウスのボタンが押されたときの処理
+    ActivatedHandler  m_OnActivated;                    // アクティブになったときの処理
     CloseHandler m_OnCloseRequested;                    // 閉じる操作を受けたときの処理（ないときはすぐに破棄する）
     UICanvas*   m_UICanvas          = nullptr;          // マウスの入力を渡す自前 UI（持ち主は外側）
     bool        m_UICaptured        = false;            // 自前 UI の部品を左ボタンで押している最中か

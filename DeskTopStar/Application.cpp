@@ -5,12 +5,14 @@
 #include <cstdint>
 #include <memory>
 #include "Application.h"
+#include "system/AppPaths.h"
 #include "system/CWindow.h"
 #include "system/DebugConfig.h"
 #include "system/WindowSizeConfig.h"
 #include "system/DeveloperSettings.h"
 #include "system/UserSettings.h"
 #include "system/WindowManager.h"
+#include "system/renderer.h"
 #include "game.h"
 
 //-----------------------------------------------------------------------------
@@ -32,7 +34,7 @@ namespace
     constexpr WindowSizeSpec kMainWindowSize = { 640, 360, 1920, 1080, true };
     constexpr float          kMainWindowDefaultPercent = 50.0f;
 
-    // 全体の表示モード（起動時の値。持ち主は WindowManager）
+    // 全体の表示モードの初期値（ユーザー用の設定に保存していないときに使う。持ち主は WindowManager）
     //   開発中は Visual Studio と並べやすいようにウィンドウモードで起動する
     constexpr DisplayMode    kInitialDisplayMode = DisplayMode::Windowed;
 }
@@ -85,6 +87,14 @@ void Application::Run()
  */
 bool Application::InitApp()
 {
+    // 作業フォルダを assets のあるフォルダにする（設定ファイル・画像・シェーダーは作業フォルダからの相対パスで読む）。
+    //   見つからなければ作業フォルダは変えない（読み込みに失敗した所で分かる）。
+    //   ユーザー用の設定の保存先は exe のフォルダ基準なので、ここでは変わらない
+    if (!AppPaths::UseAssetsRootAsWorkingDirectory())
+    {
+        OutputDebugStringW(L"[Application] assets folder was not found. The working directory is unchanged.\n");
+    }
+
     // ウィンドウの初期化。
     if (!InitWnd())
     {
@@ -150,8 +160,8 @@ bool Application::InitWnd()
     // ここまでの値を保存済みとみなす（変えなければ、終了時にファイルを作らない）
     UserSettings::ResetChangeTracking();
 
-    // ウィンドウの管理を始める（全体モードの起動時の値を渡す）
-    WindowManager::Initialize(m_hInst, kInitialDisplayMode);
+    // ウィンドウの管理を始める（全体モードは、ユーザー用の設定に保存した値。なければ初期値）
+    WindowManager::Initialize(m_hInst, UserSettings::GetDisplayMode(kInitialDisplayMode));
 
     // メインウィンドウの設定。
     //   大きさは種類名から、全体モードは今の全体モードから WindowManager が決める。
@@ -195,25 +205,45 @@ void Application::TermWnd()
  */
 void Application::MainLoop()
 {
-    MSG msg = {};
-
     gameinit();
 
-    while (WM_QUIT != msg.message)
+    bool running = true;
+    while (running)
     {
-        if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE) == TRUE)
+        // 溜まっているメッセージをすべて処理してから、1 フレーム進める
+        //   （1 件ずつ処理すると、ドラッグ中などメッセージが続くときにフレームの間隔が乱れるため）
+        MSG msg = {};
+        while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
         {
+            if (msg.message == WM_QUIT)
+            {
+                running = false;
+                break;
+            }
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-        else {
-            // ゲームループ
-            gameloop();
+        if (!running)
+        {
+            break;
+        }
+
+        // ゲームループ
+        gameloop();
+
+        // 描画デバイスが失われたら（グラフィックドライバーの更新・GPU のリセットなど）、
+        // 作り直しはせず、知らせて終了する
+        if (Renderer::IsDeviceLost())
+        {
+            MessageBoxW(nullptr,
+                L"描画デバイスが失われたため、終了します。\n"
+                L"（グラフィックドライバーの更新や GPU のリセットなどで起きます）",
+                L"DeskTopStar", MB_OK | MB_ICONERROR | MB_TOPMOST);
+            break;
         }
     }
 
     gamedispose();
-
 }
 
 /**

@@ -146,6 +146,7 @@ private:
 	static ComPtr<IDXGIDevice> m_DXGIDevice;
 	static ComPtr<IDCompositionDevice> m_DCompDevice;
     static CRenderTarget* m_CurrentTarget;   ///< 現在描画中の描画先（Begin～End の間だけ有効）
+    static bool m_DeviceLost;                 ///< 描画デバイスが失われた（Present で分かる）
 
     static ComPtr<ID3D11Buffer> m_WorldBuffer;
     static ComPtr<ID3D11Buffer> m_ViewBuffer;
@@ -182,6 +183,7 @@ public:
     static IDXGISwapChain* GetSwapChain();      ///< 現在の描画先のスワップチェーン（Begin～End 外は nullptr）
     static void ClearDepthBuffer();            ///< 現在の描画先の深度バッファをクリアする
     static CRenderTarget* GetCurrentTarget() { return m_CurrentTarget; }
+    static bool IsDeviceLost() { return m_DeviceLost; }   ///< 描画デバイスが失われたか（作り直しはしない）
     static uint32_t GetTargetWidth();          ///< 現在の描画先の横幅（Begin～End 外はメインウィンドウの横幅）
     static uint32_t GetTargetHeight();         ///< 現在の描画先の縦幅（Begin～End 外はメインウィンドウの縦幅）
     static void DisableCulling(bool cullflag = false);

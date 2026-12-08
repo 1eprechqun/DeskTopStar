@@ -238,12 +238,13 @@ void CRenderTarget::Dispose()
 /**
  * @brief バックバッファを画面に表示します
  */
-void CRenderTarget::Present(UINT syncInterval)
+HRESULT CRenderTarget::Present(UINT syncInterval)
 {
-    if (m_SwapChain)
+    if (!m_SwapChain)
     {
-        m_SwapChain->Present(syncInterval, 0);
+        return S_OK;
     }
+    return m_SwapChain->Present(syncInterval, 0);
 }
 
 /**

@@ -1,6 +1,8 @@
 ﻿#include "UIOverrides.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <set>
 #include <vector>
 #include "UICanvas.h"
 
@@ -61,6 +63,62 @@ namespace
                 }
             }
         }
+
+        if (UIText* label = dynamic_cast<UIText*>(&element))
+        {
+            if (entry.text && label->IsTextEditable())
+            {
+                label->SetText(*entry.text);
+            }
+            if (entry.fontSize)
+            {
+                label->SetFontSize(*entry.fontSize);
+            }
+            if (entry.align)
+            {
+                label->SetAlign(*entry.align);
+            }
+        }
+    }
+
+    /// from の調整できる値（配置・調整色・文字）を、to へ写す（同じ名前の部品をそろえるため）
+    void CopyEditableValues(UIElement& from, UIElement& to)
+    {
+        if (from.IsLayoutEditable() && to.IsLayoutEditable())
+        {
+            to.SetAnchor(from.GetAnchor());
+            to.SetOffset(from.GetOffsetX(), from.GetOffsetY());
+            to.SetSize(from.GetWidth(), from.GetHeight());
+        }
+
+        // 調整色は項目名の合うものだけ
+        std::vector<UIColorSlot> fromSlots;
+        std::vector<UIColorSlot> toSlots;
+        from.GetColorSlots(fromSlots);
+        to.GetColorSlots(toSlots);
+        for (const UIColorSlot& dst : toSlots)
+        {
+            for (const UIColorSlot& src : fromSlots)
+            {
+                if (std::strcmp(dst.label, src.label) == 0)
+                {
+                    *dst.tint = *src.tint;
+                    break;
+                }
+            }
+        }
+
+        UIText* fromText = dynamic_cast<UIText*>(&from);
+        UIText* toText   = dynamic_cast<UIText*>(&to);
+        if (fromText != nullptr && toText != nullptr)
+        {
+            if (fromText->IsTextEditable() && toText->IsTextEditable())
+            {
+                toText->SetText(fromText->GetText());
+            }
+            toText->SetFontSize(fromText->GetFontSize());
+            toText->SetAlign(fromText->GetAlign());
+        }
     }
 
     /// 名前の合う表の値を入れる
@@ -108,6 +166,22 @@ namespace
                 entry.colors[slots[i].label] = *slots[i].tint;
             }
         }
+
+        if (UIText* label = dynamic_cast<UIText*>(&element))
+        {
+            if (label->IsTextEditable() && label->GetText() != label->GetDefaultText())
+            {
+                entry.text = label->GetText();
+            }
+            if (!SameValue(label->GetFontSize(), label->GetDefaultFontSize()))
+            {
+                entry.fontSize = label->GetFontSize();
+            }
+            if (label->GetAlign() != label->GetDefaultAlign())
+            {
+                entry.align = label->GetAlign();
+            }
+        }
         return entry;
     }
 }
@@ -136,26 +210,76 @@ void UIOverrides::Detach(UICanvas& canvas)
     g_canvases.erase(std::remove(g_canvases.begin(), g_canvases.end(), &canvas), g_canvases.end());
 }
 
-void UIOverrides::CollectFromCanvases()
+void UIOverrides::OnElementEdited(UIElement& source)
 {
+    const std::string& name = source.GetName();
+    if (name.empty() || !source.HasDefaults())
+    {
+        return;   // 名前のない部品は保存の対象外なので、ほかへも写さない
+    }
+
+    // 表を今の値にする（コードの値のままなら消す）
+    UIElementOverride entry = MakeOverride(source);
+    if (entry.IsEmpty())
+    {
+        g_table.erase(name);
+    }
+    else
+    {
+        g_table[name] = std::move(entry);
+    }
+
+    // 同じ名前のほかの部品へ、同じ値を写す
     for (UICanvas* canvas : g_canvases)
     {
-        canvas->GetRoot().VisitTree([](UIElement& element)
+        canvas->GetRoot().VisitTree([&](UIElement& element)
+        {
+            if (&element != &source && element.GetName() == name && element.HasDefaults())
+            {
+                CopyEditableValues(source, element);
+            }
+        });
+    }
+}
+
+void UIOverrides::CollectFromCanvases()
+{
+    // 名前ごとに、コードの値から変わっている部品を探す。
+    //   同じ名前の部品が複数あるときは、1 つでも変わっていればその値を残す
+    //   （後から見た部品がコードの値のままでも、消さないように）
+    std::map<std::string, UIElementOverride> changed;
+    std::set<std::string>                    seen;
+    for (UICanvas* canvas : g_canvases)
+    {
+        canvas->GetRoot().VisitTree([&](UIElement& element)
         {
             if (element.GetName().empty() || !element.HasDefaults())
             {
                 return;
             }
-            UIElementOverride entry = MakeOverride(element);
-            if (entry.IsEmpty())
+            seen.insert(element.GetName());
+            if (changed.count(element.GetName()) != 0)
             {
-                g_table.erase(element.GetName());   // コードの値のままなら書かない
+                return;   // 同じ名前で、変わっている部品を見つけ済み
             }
-            else
+            UIElementOverride entry = MakeOverride(element);
+            if (!entry.IsEmpty())
             {
-                g_table[element.GetName()] = std::move(entry);
+                changed[element.GetName()] = std::move(entry);
             }
         });
+    }
+
+    for (const std::string& name : seen)
+    {
+        if (const auto it = changed.find(name); it != changed.end())
+        {
+            g_table[name] = std::move(it->second);
+        }
+        else
+        {
+            g_table.erase(name);   // コードの値のままなら書かない
+        }
     }
 }
 
@@ -167,6 +291,10 @@ void UIOverrides::ReapplyToCanvases()
         {
             element.ResetLayoutToDefault();
             element.ResetColorsToDefault();
+            if (UIText* label = dynamic_cast<UIText*>(&element))
+            {
+                label->ResetTextToDefault();
+            }
             ApplyFromTable(element);
         });
     }

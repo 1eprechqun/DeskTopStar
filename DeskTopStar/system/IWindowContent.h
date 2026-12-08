@@ -36,6 +36,11 @@ public:
     /// Debug の ImGui のパネル（Debug のみ。表示中の中身だけ呼ばれる）
     virtual void DrawDebugUI() {}
 
+    /// ウィンドウの大きさを決める（種類の大きさの設定が変わったときなどに、表示中の中身だけ呼ばれる）。
+    /// 中身が大きさを決めるときは、ウィンドウの大きさを変えて true を返す。
+    /// false を返すと、今まで通り種類の大きさの設定（WindowSizeConfig）で決める
+    virtual bool ApplyWindowSize(CWindow& /*window*/) { return false; }
+
     /// 中身の名前（Debug の表示用）
     virtual const char* GetContentName() const = 0;
 };

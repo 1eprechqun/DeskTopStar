@@ -40,6 +40,9 @@
     <Filter Include="ソース ファイル\system\ui">
       <UniqueIdentifier>{b7e61bd2-304f-4d0c-9c85-24c920052af8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソース ファイル\debug">
+      <UniqueIdentifier>{3d5a8c21-6f4e-4b7a-9e12-8c0f5b6d2a47}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="system\AimOrientation.h">
@@ -207,6 +210,9 @@
     <ClInclude Include="game.h">
       <Filter>ソース ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="debug\GameDebug.h">
+      <Filter>ソース ファイル\debug</Filter>
+    </ClInclude>
     <ClInclude Include="main.h">
       <Filter>ソース ファイル</Filter>
     </ClInclude>
@@ -294,6 +300,12 @@
     <ClInclude Include="system\QuickSettingsMenu.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\WindowActions.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\SettingsScreen.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
     <ClInclude Include="system\JsonFile.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
@@ -340,6 +352,9 @@
       <Filter>ソース ファイル\system\ui</Filter>
     </ClInclude>
     <ClInclude Include="system\ui\UIStyle.h">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ui\UIText.h">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClInclude>
   </ItemGroup>
@@ -449,6 +464,9 @@
     <ClCompile Include="game.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="debug\GameDebug.cpp">
+      <Filter>ソース ファイル\debug</Filter>
+    </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -521,6 +539,12 @@
     <ClCompile Include="system\QuickSettingsMenu.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
+    <ClCompile Include="system\WindowActions.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\SettingsScreen.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
     <ClCompile Include="system\JsonFile.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
@@ -552,6 +576,9 @@
       <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
     <ClCompile Include="system\ui\UISlider.cpp">
+      <Filter>ソース ファイル\system\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="system\ui\UIText.cpp">
       <Filter>ソース ファイル\system\ui</Filter>
     </ClCompile>
   </ItemGroup>

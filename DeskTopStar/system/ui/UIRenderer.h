@@ -18,12 +18,18 @@
 //    Renderer::End(target);
 //    ...
 //    UIRenderer::Dispose();              // Renderer::Dispose の前に 1 回
+//
+//  文字の画像を作るための Direct2D・DirectWrite・WIC の準備も Init で 1 回だけ行う（UIText が使う）。
 //==============================================================================
 
 #include <string>
 #include "../commontypes.h"
 
 class CTexture;
+struct ID3D11ShaderResourceView;
+struct ID2D1Factory;
+struct IDWriteFactory;
+struct IWICImagingFactory;
 
 /**
  * @brief UI の四角形です（クライアント座標・ピクセル）。
@@ -61,6 +67,11 @@ public:
     /// 作ったものと、読み込んだ画像をすべて解放する（Renderer::Dispose の前に呼ぶ）
     static void Dispose();
 
+    // ---- 文字の画像を作るための準備（Init で作る。作れなかったら nullptr）-------------------
+    static ID2D1Factory*       GetD2DFactory();
+    static IDWriteFactory*     GetDWriteFactory();
+    static IWICImagingFactory* GetWICFactory();
+
     /// UI 用の設定に切り替える（深度なし・半透明合成・裏面も描く・2D の行列）。
     /// Renderer::Begin〜End の間で、UI を描く前に呼ぶ
     static void Begin();
@@ -80,6 +91,11 @@ public:
                           const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f),
                           const UIRect& uv = UIRect{ 0.0f, 0.0f, 1.0f, 1.0f });
 
+    /// 作ってある画像（SRV）を rect いっぱいに引き伸ばして描く（UIText の文字の画像など）
+    static void DrawImage(ID3D11ShaderResourceView* image, const UIRect& rect,
+                          const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f),
+                          const UIRect& uv = UIRect{ 0.0f, 0.0f, 1.0f, 1.0f });
+
     /// 画像の縦横比を保ったまま、rect に収まる一番大きい大きさで中央に描く
     static void DrawImageFit(CTexture* texture, const UIRect& rect,
                              const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
@@ -96,6 +112,8 @@ public:
     static void DrawBox(const UIRect& rect, float corner, const Color& color);
 
 private:
-    /// 四角形 1 枚を描く（UV の変更 → 行列 → マテリアル → 描画）
-    static void DrawQuad(const UIRect& rect, const UIRect& uv, const Color& color, CTexture* texture);
+    /// 四角形 1 枚を描く（UV の変更 → 行列 → マテリアル → 描画）。
+    /// 画像は texture か image のどちらか（両方 nullptr なら塗りつぶし）
+    static void DrawQuad(const UIRect& rect, const UIRect& uv, const Color& color, CTexture* texture,
+                         ID3D11ShaderResourceView* image = nullptr);
 };

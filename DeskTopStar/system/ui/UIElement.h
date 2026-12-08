@@ -157,6 +157,8 @@ public:
 protected:
     /// 自分の見た目を描く（部品ごとに作る）
     virtual void OnDraw() {}
+    /// コードで決めた値を覚えるときに呼ばれる（配置と調整色のほかに覚える値がある部品が作る）
+    virtual void OnCaptureDefaults() {}
 
     // マウスの入力（座標はクライアント座標）。有効なときだけ呼ばれる
     virtual void OnMouseEnter() {}                                  ///< カーソルが乗った
@@ -165,6 +167,9 @@ protected:
     virtual void OnMouseMove(float /*x*/, float /*y*/) {}           ///< 押している間にカーソルが動いた
     /// 左ボタンを離した。inside は自分の上で離したか（false のときはクリックにしない）
     virtual void OnMouseUp(float /*x*/, float /*y*/, bool /*inside*/) {}
+    /// 押している途中で、操作が中断された（ウィンドウの切り替えでマウスを取られたときなど）。
+    /// 初期設定では「外で離した」と同じ扱いにする（ボタンならクリックにならない）
+    virtual void OnCaptureCancelled() { OnMouseUp(-1.0f, -1.0f, false); }
 
 private:
     friend class UICanvas;   // 入力の受け渡しと、カーソルが乗っている・押している状態の設定

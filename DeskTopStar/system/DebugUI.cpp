@@ -107,6 +107,7 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // ドッキング（パネル同士をタブにまとめたり並べたりできる）。
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;       // マルチビューポート（パネルをウィンドウの外へ出せる）。
+	io.ConfigViewportsNoTaskBarIcon = true;  // マルチビューポートのウィンドウをタスクバーに出さない。
     // ※ 2つのフラグはバックエンドの初期化（ImGui_ImplWin32_Init / ImGui_ImplDX11_Init）より前に設定する。
 
     // Setup Dear ImGui style

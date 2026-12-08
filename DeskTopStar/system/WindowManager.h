@@ -173,7 +173,10 @@ public:
     static CRenderTarget* GetRenderTarget(const CWindow* window);
     /// カーソルの位置に合わせて出し入れするボタンのまとまりを設定する（持ち主はそのウィンドウの UICanvas）
     static void SetHoverGroup(const CWindow* window, UIHoverGroup* group);
-    /// 種類の大きさの設定（最小〜最大と割合）を、その種類の全ウィンドウへ適用する
+    /// ウィンドウの大きさを決め直す。表示中の中身が大きさを決めるならそれに任せ（本設定画面など）、
+    /// そうでなければ種類の大きさの設定（最小〜最大と割合）で決める
+    static void ApplySize(CWindow& window);
+    /// 種類の大きさの設定を、その種類の全ウィンドウへ適用する（1 枚ずつ ApplySize を通す）
     static void ApplySizeToType(const std::string& typeName);
 
     // ---- 入力の振り分け ----------------------------------------------------------

@@ -7,6 +7,7 @@
 #include "JsonFile.h"
 #include "WindowSizeConfig.h"
 #include "ui/UIOverrides.h"
+#include "SettingsScreen.h"
 
 namespace
 {
@@ -14,6 +15,7 @@ namespace
 
     constexpr const char* kWindowTypesKey = "windowTypes";
     constexpr const char* kUIElementsKey  = "uiElements";
+    constexpr const char* kSettingsScreenKey = "settingsScreen";
 
     std::string           g_lastMessage = "Not loaded yet.";
     std::function<void()> g_onReverted;
@@ -144,6 +146,22 @@ namespace
                 }
             }
         }
+        if (const auto it = obj.find("text"); it != obj.end() && it->is_string())
+        {
+            entry.text = it->get<std::string>();
+        }
+        if (const auto it = obj.find("fontSize"); it != obj.end() && it->is_number() && it->get<double>() > 0.0)
+        {
+            entry.fontSize = static_cast<float>(it->get<double>());
+        }
+        if (const auto it = obj.find("align"); it != obj.end() && it->is_string())
+        {
+            UIText::Align align = UIText::Align::Left;
+            if (UIText::AlignFromString(it->get<std::string>(), align))
+            {
+                entry.align = align;
+            }
+        }
         return entry;
     }
 
@@ -177,7 +195,32 @@ namespace
             }
             obj["colors"] = std::move(colors);
         }
+        if (entry.text)
+        {
+            obj["text"] = *entry.text;
+        }
+        if (entry.fontSize)
+        {
+            obj["fontSize"] = Round3(*entry.fontSize);
+        }
+        if (entry.align)
+        {
+            obj["align"] = UIText::AlignToString(*entry.align);
+        }
         return obj;
+    }
+
+    /// ファイルの "settingsScreen" を読む（書かれていない項目は今の値のまま）
+    void ReadSettingsScreen(const nlohmann::json* obj)
+    {
+        if (obj == nullptr)
+        {
+            return;
+        }
+        if (const auto it = obj->find("aspect"); it != obj->end() && it->is_number() && it->get<double>() > 0.0)
+        {
+            SettingsScreen::SetAspect(static_cast<float>(it->get<double>()));
+        }
     }
 
     /// ファイルの "uiElements" を表へ入れる（表は入れ替える）
@@ -236,6 +279,7 @@ bool DeveloperSettings::Load()
     }
 
     ReadUIElements(FindObject(root, kUIElementsKey));
+    ReadSettingsScreen(FindObject(root, kSettingsScreenKey));
 
     SetMessage("Loaded " + std::to_string(typeCount) + " window type(s), " +
                std::to_string(UIOverrides::GetTable().size()) + " UI element(s).");
@@ -269,6 +313,8 @@ bool DeveloperSettings::Save()
         elements[name] = WriteOverride(entry);
     }
     root[kUIElementsKey] = std::move(elements);
+
+    root[kSettingsScreenKey] = nlohmann::json{ { "aspect", Round3(SettingsScreen::GetAspect()) } };
 
     std::string error;
     if (!JsonFile::Write(kPath, root, &error))
@@ -304,6 +350,10 @@ void DeveloperSettings::Revert()
     // UI の調整：表を読み直し、UI をコードの値に戻してから入れ直す
     ReadUIElements(loaded ? FindObject(root, kUIElementsKey) : nullptr);
     UIOverrides::ReapplyToCanvases();
+
+    // 本設定画面の縦横比：コードの初期値に戻してから、ファイルにあればその値にする
+    SettingsScreen::SetAspect(SettingsScreen::kDefaultAspect);
+    ReadSettingsScreen(loaded ? FindObject(root, kSettingsScreenKey) : nullptr);
 
     SetMessage(loaded ? "Reverted to file." : "Reverted to defaults (no file).");
 

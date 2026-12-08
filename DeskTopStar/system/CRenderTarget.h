@@ -51,8 +51,9 @@ public:
     /**
      * @brief バックバッファを画面に表示します。
      * @param syncInterval 0 なら垂直同期を待たない、1 なら待つ
+     * @return Present の結果（描画デバイスが失われたときは DXGI_ERROR_DEVICE_REMOVED など）
      */
-    void Present(UINT syncInterval);
+    HRESULT Present(UINT syncInterval);
 
     /**
      * @brief 描画先の大きさを変えます（ウィンドウの大きさが変わったときに呼ぶ）

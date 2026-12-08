@@ -162,6 +162,8 @@ void UIElement::CaptureDefaults()
     {
         m_Defaults.tints.push_back(*slot.tint);
     }
+
+    OnCaptureDefaults();
 }
 
 void UIElement::ResetLayoutToDefault()

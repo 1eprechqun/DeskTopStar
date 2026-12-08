@@ -2,13 +2,16 @@
 //==============================================================================
 // UIOverrides.h
 //
-//  自前 UI の部品の調整（基準位置・ずらし量・大きさ・調整色）を、部品の名前ごとに持つ。
+//  自前 UI の部品の調整（基準位置・ずらし量・大きさ・調整色、UIText の文字・文字の大きさ・揃え方）を、
+//  部品の名前ごとに持つ。
 //  ・開発者用の設定ファイル（DeveloperSettings）から読んで表に入れる
 //  ・UI を組み立て終わった後に Attach すると、名前の合う部品へ表の値を入れる
 //    （そのとき、各部品にコードで決めた値を覚えさせる。Reset で戻すため）
 //  ・Debug の UI Editor で変えた値は、保存の前に CollectFromCanvases で表へ集める
 //    （コードで決めた値と違う項目だけを持つ）
-//  名前（SetName）のない部品は対象外。名前はほかの部品と重ならないようにすること。
+//  名前（SetName）のない部品は対象外。
+//  同じ名前の部品が複数あるとき（ウィンドウごとに作る簡易設定 UI など）は、1 つの部品の写しとして扱う。
+//  UI Editor で 1 つを変えると、同じ名前の全部品へすぐ同じ値が入る（ウィンドウごとに値を変えたい部品は、別の名前にする）。
 //==============================================================================
 
 #include <array>
@@ -16,6 +19,7 @@
 #include <optional>
 #include <string>
 #include "UIElement.h"
+#include "UIText.h"
 
 class UICanvas;
 
@@ -28,8 +32,14 @@ struct UIElementOverride
     std::optional<std::array<float, 2>> offset;   ///< ずらし量（x, y）
     std::optional<std::array<float, 2>> size;     ///< 大きさ（w, h）
     std::map<std::string, Color>        colors;   ///< 色の調整項目名 → 調整色
+    std::optional<std::string>          text;     ///< 表示する文字（UTF-8。UIText で、書き換えを許可した部品だけ）
+    std::optional<float>                fontSize; ///< 文字の大きさ（UIText）
+    std::optional<UIText::Align>        align;    ///< 揃え方（UIText）
 
-    bool IsEmpty() const { return !anchor && !offset && !size && colors.empty(); }
+    bool IsEmpty() const
+    {
+        return !anchor && !offset && !size && colors.empty() && !text && !fontSize && !align;
+    }
 };
 
 namespace UIOverrides
@@ -44,7 +54,12 @@ namespace UIOverrides
     /// 登録を外す（UICanvas を破棄する前に呼ぶ）
     void Detach(UICanvas& canvas);
 
-    /// 登録された UI の今の値を表へ集める（保存の前に呼ぶ。ここにない部品の値は表に残す）
+    /// UI Editor で部品の値を変えたときに呼ぶ。同じ名前の部品（ほかのウィンドウの簡易設定 UI など）へ
+    /// すぐ同じ値を写し、表も更新する（この後に開いたウィンドウにも同じ値が入るように）
+    void OnElementEdited(UIElement& element);
+
+    /// 登録された UI の今の値を表へ集める（保存の前に呼ぶ。ここにない部品の値は表に残す）。
+    /// 同じ名前の部品が複数あるときは、1 つでもコードの値から変わっていれば、その値を残す
     void CollectFromCanvases();
     /// 登録された UI を、コードで決めた値に戻してから表の値を入れ直す（表を読み直した後に呼ぶ）
     void ReapplyToCanvases();

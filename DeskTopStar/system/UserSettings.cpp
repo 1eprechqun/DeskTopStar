@@ -5,6 +5,7 @@
 #include "JsonFile.h"
 #include "AppPaths.h"
 #include "WindowSizeConfig.h"
+#include "CWindow.h"
 
 namespace
 {
@@ -12,6 +13,9 @@ namespace
     constexpr const char* kLocationKey    = "userSettingsLocation";
     constexpr const char* kWindowSizesKey = "windowSizes";
     constexpr const char* kRestoreKey     = "restoreOpenWindows";
+    constexpr const char* kDisplayModeKey = "displayMode";
+    constexpr const char* kTopmostName    = "Topmost";    // 全体モードの保存名：最前面モード
+    constexpr const char* kWindowedName   = "Windowed";   // 全体モードの保存名：ウィンドウモード
     constexpr const char* kWindowsKey     = "windows";
     constexpr const char* kAppFolderName  = "DeskTopStar";     // AppData の下に作るフォルダ
     constexpr const char* kPortableFolder = "UserData";        // exe の横に作るフォルダ
@@ -25,12 +29,14 @@ namespace
     struct Snapshot
     {
         std::map<std::string, float>           percents;   // 種類名 → 大きさの %
+        std::string                            displayMode;   // 全体モードの保存名（保存していなければ空）
         bool                                   restore = false;
         std::map<std::string, UserWindowState> windows;    // 登録名 → 前回の状態
 
         bool operator==(const Snapshot&) const = default;
     };
 
+    std::string                            g_displayMode;                  // 全体モードの保存名（保存していなければ空）
     bool                                   g_restoreOpenWindows = false;   // 開いていたウィンドウを開き直すか
     std::map<std::string, UserWindowState> g_windowStates;                 // 登録名 → 前回の状態
 
@@ -64,8 +70,9 @@ namespace
     Snapshot CurrentSnapshot()
     {
         Snapshot snapshot;
-        snapshot.percents = CurrentPercents();
-        snapshot.restore  = g_restoreOpenWindows;
+        snapshot.percents    = CurrentPercents();
+        snapshot.displayMode = g_displayMode;
+        snapshot.restore     = g_restoreOpenWindows;
         snapshot.windows  = g_windowStates;
         return snapshot;
     }
@@ -176,6 +183,17 @@ bool UserSettings::Load()
             }
         }
 
+        // 全体モード（知らない値なら読まない）
+        const auto mode = root.find(kDisplayModeKey);
+        if (mode != root.end() && mode->is_string())
+        {
+            const std::string name = mode->get<std::string>();
+            if (name == kTopmostName || name == kWindowedName)
+            {
+                g_displayMode = name;
+            }
+        }
+
         // 開いていたウィンドウを開き直すか
         const auto restore = root.find(kRestoreKey);
         if (restore != root.end() && restore->is_boolean())
@@ -248,6 +266,12 @@ bool UserSettings::Save()
         sizes[name] = RoundPercent(percent);
     }
 
+    // 全体モード（切り替えたことがなければ書かない）
+    if (!snapshot.displayMode.empty())
+    {
+        root[kDisplayModeKey] = snapshot.displayMode;
+    }
+
     // 開いていたウィンドウを開き直すか・登録したウィンドウの前回の状態
     root[kRestoreKey] = snapshot.restore;
     nlohmann::json& windows = root[kWindowsKey];
@@ -298,6 +322,24 @@ void UserSettings::ResetChangeTracking()
 const std::string& UserSettings::GetLastMessage()
 {
     return g_lastMessage;
+}
+
+DisplayMode UserSettings::GetDisplayMode(DisplayMode defaultMode)
+{
+    if (g_displayMode == kTopmostName)
+    {
+        return DisplayMode::Topmost;
+    }
+    if (g_displayMode == kWindowedName)
+    {
+        return DisplayMode::Windowed;
+    }
+    return defaultMode;
+}
+
+void UserSettings::SetDisplayMode(DisplayMode mode)
+{
+    g_displayMode = (mode == DisplayMode::Topmost) ? kTopmostName : kWindowedName;
 }
 
 bool UserSettings::GetRestoreOpenWindows()

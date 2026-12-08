@@ -7,7 +7,7 @@
 #include "CWindow.h"
 #include "WindowManager.h"
 #include "WindowSizeConfig.h"
-#include "UserSettings.h"
+#include "WindowActions.h"
 #include "ui/UICanvas.h"
 #include "ui/UIPanel.h"
 #include "ui/UIButton.h"
@@ -129,20 +129,14 @@ void QuickSettingsMenu::Build(CWindow& window, UICanvas& canvas)
     parts.pin->SetName("QuickPin");
     parts.pin->SetOffset(buttonX(0), kMargin);
     parts.pin->SetIcon(kPinIcon);
-    parts.pin->SetOnChanged([id](bool on)
-    {
-        if (CWindow* target = WindowManager::GetWindowById(id)) { target->SetPinned(on); }
-    });
+    parts.pin->SetOnChanged([id](bool on) { WindowActions::SetPinned(id, on); });
 
     // 位置ロック
     parts.lock = parts.panel->AddChild<UIToggleButton>();
     parts.lock->SetName("QuickLock");
     parts.lock->SetOffset(buttonX(1), kMargin);
     parts.lock->SetIcon(kLockIcon);
-    parts.lock->SetOnChanged([id](bool on)
-    {
-        if (CWindow* target = WindowManager::GetWindowById(id)) { target->SetPositionLocked(on); }
-    });
+    parts.lock->SetOnChanged([id](bool on) { WindowActions::SetPositionLocked(id, on); });
 
     if (window.IsMain())
     {
@@ -151,10 +145,7 @@ void QuickSettingsMenu::Build(CWindow& window, UICanvas& canvas)
         parts.mode->SetName("QuickMode");
         parts.mode->SetOffset(buttonX(2), kMargin);
         parts.mode->SetIcon(kModeIcon);
-        parts.mode->SetOnChanged([](bool on)
-        {
-            WindowManager::SetDisplayMode(on ? DisplayMode::Topmost : DisplayMode::Windowed);
-        });
+        parts.mode->SetOnChanged([](bool on) { WindowActions::SetTopmostMode(on); });
     }
     else
     {
@@ -176,17 +167,7 @@ void QuickSettingsMenu::Build(CWindow& window, UICanvas& canvas)
     parts.size->SetName("QuickSize");
     parts.size->SetOffset(kMargin, kMargin + kButton + kSpacing);
     parts.size->SetSize(kPanelW - kMargin * 2.0f, kSliderH);
-    parts.size->SetOnReleased([id](float value)
-    {
-        const CWindow* target = WindowManager::GetWindowById(id);
-        if (target == nullptr)
-        {
-            return;
-        }
-        WindowSizeConfig::SetPercent(target->GetTypeName(), value * 100.0f);
-        WindowManager::ApplySizeToType(target->GetTypeName());
-        UserSettings::SaveIfChanged();   // ユーザー用の設定へ保存する
-    });
+    parts.size->SetOnReleased([id](float value) { WindowActions::SetSizePercent(id, value * 100.0f); });
 
     g_menus[id] = parts;
 }
