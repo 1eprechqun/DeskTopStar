@@ -295,9 +295,17 @@ bool DeveloperSettings::Save()
         root = nlohmann::json::object();
     }
 
+    // 保存しない印の付いた種類・部品（Debug でだけ使うもの）は書かない
+    int skipped = 0;
+
     nlohmann::json types = nlohmann::json::object();
     for (const std::string& name : WindowSizeConfig::GetTypeNames())
     {
+        if (!WindowSizeConfig::IsSavedToFile(name))
+        {
+            ++skipped;
+            continue;
+        }
         if (const WindowSizeSpec* spec = WindowSizeConfig::GetSpec(name))
         {
             types[name] = WriteSpec(*spec);
@@ -310,6 +318,11 @@ bool DeveloperSettings::Save()
     nlohmann::json elements = nlohmann::json::object();
     for (const auto& [name, entry] : UIOverrides::GetTable())
     {
+        if (!UIOverrides::IsSavedToFile(name))
+        {
+            ++skipped;
+            continue;
+        }
         elements[name] = WriteOverride(entry);
     }
     root[kUIElementsKey] = std::move(elements);
@@ -322,7 +335,7 @@ bool DeveloperSettings::Save()
         SetMessage("Save failed: " + error);
         return false;
     }
-    SetMessage("Saved.");
+    SetMessage(skipped > 0 ? "Saved. (" + std::to_string(skipped) + " debug-only item(s) not saved)" : std::string("Saved."));
     return true;
 }
 

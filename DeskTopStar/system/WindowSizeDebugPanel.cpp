@@ -97,6 +97,11 @@ void WindowSizeDebugPanel::Draw(CWindow* window)
 
     const std::string& typeName = window->GetTypeName();
     ImGui::Text("Target : %s", typeName.empty() ? "(no type)" : typeName.c_str());
+    if (!typeName.empty() && !WindowSizeConfig::IsSavedToFile(typeName))
+    {
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "(debug only: not saved to the file)");
+    }
     ImGui::Text("Client : %u x %u", window->GetWidth(), window->GetHeight());
 
     const WindowSizeSpec* current = WindowSizeConfig::GetSpec(typeName);

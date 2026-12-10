@@ -8,22 +8,9 @@
         -2,
         2
       ]
-    },
-    "TestPanel": {
-      "offset": [
-        2,
-        2
-      ]
     }
   },
   "windowTypes": {
-    "DebugTest": {
-      "keepAspect": true,
-      "maxHeight": 720,
-      "maxWidth": 960,
-      "minHeight": 120,
-      "minWidth": 160
-    },
     "Main": {
       "keepAspect": true,
       "maxHeight": 1080,

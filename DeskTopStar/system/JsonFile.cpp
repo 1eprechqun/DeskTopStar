@@ -68,7 +68,8 @@ bool JsonFile::Write(const std::filesystem::path& path, const nlohmann::json& js
             SetError(error, "cannot open file for writing");
             return false;
         }
-        const std::string text = json.dump(2) + "\n";
+        // UTF-8 として正しくない文字は 置き換え文字 U+FFFD（�）にする（そのままだと例外が出るため）
+        const std::string text = json.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
         ofs.write(text.data(), static_cast<std::streamsize>(text.size()));
         if (!ofs)
         {

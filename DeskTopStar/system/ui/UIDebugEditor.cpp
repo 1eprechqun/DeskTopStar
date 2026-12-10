@@ -348,6 +348,10 @@ void UIDebugEditor::DrawPanel()
         {
             ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "No name: changes are not saved.");
         }
+        else if (!g_selected->IsSavedToFile())
+        {
+            ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "Debug only: changes are not saved to the file.");
+        }
 
         // 親を選ぶ（一番上の部品は選ばない）・選択を外す
         UIElement* parent = g_selected->GetParent();

@@ -188,8 +188,6 @@ void gameloop()
 	// 前フレームからの経過時間を取得
 	uint64_t delta_time = fpsrate.BeginFrame();
 
-//	std::cout << delta_time << std::endl;
-
 	// 更新処理
 	gameupdate(delta_time);
 

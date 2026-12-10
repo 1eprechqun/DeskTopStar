@@ -121,6 +121,21 @@ public:
     void SetLayoutEditable(bool editable) { m_LayoutEditable = editable; }
     bool IsLayoutEditable() const { return m_LayoutEditable && !m_FillParent; }
 
+    /// 調整を開発者用の設定ファイル（Release に同梱する）へ保存するか（初期値は保存する）。
+    /// Debug でだけ使う部品（確認用の部品など）は false にする。親に付けると子もまとめて保存しない
+    void SetSavedToFile(bool saved) { m_SavedToFile = saved; }
+    bool IsSavedToFile() const
+    {
+        for (const UIElement* e = this; e != nullptr; e = e->m_Parent)
+        {
+            if (!e->m_SavedToFile)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// 今の配置と調整色を「コードで決めた値」として覚える（最初の 1 回だけ。UIOverrides が呼ぶ）
     void CaptureDefaults();
     bool HasDefaults() const { return m_Defaults.captured; }
@@ -191,6 +206,7 @@ private:
     };
     Defaults m_Defaults;
     bool     m_LayoutEditable = true;
+    bool     m_SavedToFile    = true;
 
     UIAnchor m_Anchor      = UIAnchor::TopLeft;
     float    m_OffsetX     = 0.0f;

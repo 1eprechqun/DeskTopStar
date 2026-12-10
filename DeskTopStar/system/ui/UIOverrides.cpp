@@ -10,6 +10,16 @@ namespace
 {
     UIOverrides::Table     g_table;
     std::vector<UICanvas*> g_canvases;
+    std::set<std::string>  g_unsavedNames;   // 開発者用の設定ファイルへ保存しない部品の名前
+
+    /// 保存しない印の付いた部品なら、名前を覚える
+    void RememberUnsaved(const UIElement& element)
+    {
+        if (!element.GetName().empty() && !element.IsSavedToFile())
+        {
+            g_unsavedNames.insert(element.GetName());
+        }
+    }
 
     /// UIAnchor の順
     const char* const kAnchorNames[] =
@@ -197,6 +207,7 @@ void UIOverrides::Attach(UICanvas& canvas)
     {
         element.CaptureDefaults();   // コードで決めた値を覚えてから
         ApplyFromTable(element);     // 表の値を入れる
+        RememberUnsaved(element);
     });
 
     if (std::find(g_canvases.begin(), g_canvases.end(), &canvas) == g_canvases.end())
@@ -257,6 +268,7 @@ void UIOverrides::CollectFromCanvases()
             {
                 return;
             }
+            RememberUnsaved(element);   // Attach の後に印を付けた場合のため
             seen.insert(element.GetName());
             if (changed.count(element.GetName()) != 0)
             {
@@ -298,6 +310,11 @@ void UIOverrides::ReapplyToCanvases()
             ApplyFromTable(element);
         });
     }
+}
+
+bool UIOverrides::IsSavedToFile(const std::string& name)
+{
+    return g_unsavedNames.count(name) == 0;
 }
 
 const char* UIOverrides::AnchorToString(UIAnchor anchor)

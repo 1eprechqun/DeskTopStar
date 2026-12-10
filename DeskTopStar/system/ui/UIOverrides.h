@@ -64,6 +64,11 @@ namespace UIOverrides
     /// 登録された UI を、コードで決めた値に戻してから表の値を入れ直す（表を読み直した後に呼ぶ）
     void ReapplyToCanvases();
 
+    /// この名前の調整を開発者用の設定ファイルへ保存するか。
+    /// 登録された UI で、保存しない印（UIElement::SetSavedToFile(false)）の付いた部品の名前なら false
+    /// （表には残すので、実行中は今まで通り同じ名前の部品へ入る）
+    bool IsSavedToFile(const std::string& name);
+
     /// 基準位置の名前（"TopLeft" など）
     const char* AnchorToString(UIAnchor anchor);
     /// 名前から基準位置を求める。知らない名前なら false

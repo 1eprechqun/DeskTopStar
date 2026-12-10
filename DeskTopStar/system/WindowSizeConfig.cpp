@@ -15,6 +15,7 @@ namespace
         bool           hasSpec    = false;    ///< 範囲が入っているか（ファイルまたは初期値）
         bool           hasPercent = false;    ///< 大きさが入っているか
         bool           registered = false;    ///< コードの初期値が登録されたか
+        bool           savedToFile = true;    ///< 開発者用の設定ファイルへ保存するか
     };
 
     std::map<std::string, TypeEntry> g_types;
@@ -86,6 +87,17 @@ void WindowSizeConfig::ResetSpecToDefault(const std::string& typeName)
         it->second.spec    = it->second.defaultSpec;
         it->second.hasSpec = true;
     }
+}
+
+void WindowSizeConfig::SetSavedToFile(const std::string& typeName, bool saved)
+{
+    g_types[typeName].savedToFile = saved;
+}
+
+bool WindowSizeConfig::IsSavedToFile(const std::string& typeName)
+{
+    const auto it = g_types.find(typeName);
+    return (it == g_types.end()) || it->second.savedToFile;
 }
 
 bool WindowSizeConfig::HasType(const std::string& typeName)

@@ -3,7 +3,9 @@
 //-----------------------------------------------------------------------------
 #include <Windows.h>
 #include <cstdint>
+#include <exception>
 #include <memory>
+#include <string>
 #include "Application.h"
 #include "system/AppPaths.h"
 #include "system/CWindow.h"
@@ -37,6 +39,38 @@ namespace
     // 全体の表示モードの初期値（ユーザー用の設定に保存していないときに使う。持ち主は WindowManager）
     //   開発中は Visual Studio と並べやすいようにウィンドウモードで起動する
     constexpr DisplayMode    kInitialDisplayMode = DisplayMode::Windowed;
+
+    /// 例外の文字列（char）を、MessageBoxW で出せる文字列にする。
+    /// UTF-8 として読めなければ、Windows の既定の文字コード（日本語の Windows なら Shift_JIS）として読む
+    std::wstring ToWide(const char* text)
+    {
+        if (text == nullptr || text[0] == '\0')
+        {
+            return L"(no message)";
+        }
+        for (const UINT codePage : { static_cast<UINT>(CP_UTF8), static_cast<UINT>(CP_ACP) })
+        {
+            const DWORD flags  = (codePage == CP_UTF8) ? MB_ERR_INVALID_CHARS : 0;
+            const int   length = MultiByteToWideChar(codePage, flags, text, -1, nullptr, 0);
+            if (length > 0)
+            {
+                std::wstring result(static_cast<size_t>(length), L'\0');
+                MultiByteToWideChar(codePage, flags, text, -1, result.data(), length);
+                result.resize(static_cast<size_t>(length - 1));   // 最後の '\0' を除く
+                return result;
+            }
+        }
+        return L"(message could not be converted)";
+    }
+
+    /// 処理しきれなかった例外の理由を表示する（この後アプリは終了する）
+    void ShowFatalError(const std::wstring& reason)
+    {
+        const std::wstring message =
+            L"予期しないエラーが起きたため、終了します。\n\n理由：" + reason;
+        OutputDebugStringW((L"[Application] " + message + L"\n").c_str());
+        MessageBoxW(nullptr, message.c_str(), L"DeskTopStar", MB_OK | MB_ICONERROR | MB_TOPMOST);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -72,12 +106,26 @@ Application::~Application()
  */
 void Application::Run()
 {
-    if (InitApp())
+    // 処理しきれなかった例外は、ここで捕まえて理由を表示してから終了する
+    //   （捕まえないと、何も表示されずにアプリが消える。Release はコンソールもないので理由が分からない）。
+    //   例外のときは終了処理（TermApp）を行わない。途中で止まった状態の値を設定ファイルへ保存しないため
+    try
     {
-        MainLoop();
-    }
+        if (InitApp())
+        {
+            MainLoop();
+        }
 
-    TermApp();
+        TermApp();
+    }
+    catch (const std::exception& e)
+    {
+        ShowFatalError(ToWide(e.what()));
+    }
+    catch (...)
+    {
+        ShowFatalError(L"(unknown exception)");
+    }
 }
 
 /**

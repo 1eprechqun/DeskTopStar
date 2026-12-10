@@ -21,6 +21,8 @@
 //  ・起動時（ウィンドウを作る前）に Load する。ファイルの値はコードの初期値より優先する
 //  ・Debug の「Window Size」「UI Editor」パネルから Save / Revert する（どちらも両方の項目をまとめて扱う）
 //  ・保存するときは、ファイルにあるほかの項目はそのまま残す
+//  ・保存しない印の付いた種類（WindowSizeConfig::SetSavedToFile）と UI 部品（UIElement::SetSavedToFile）は書かない
+//    （Debug でだけ使うものを Release に同梱するファイルに残さないため。ファイルに書かれていれば、次の Save で消える）
 //==============================================================================
 
 #include <filesystem>

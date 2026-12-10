@@ -48,6 +48,11 @@ public:
     /// 範囲をコードの初期値に戻す（登録されていなければ何もしない）
     static void ResetSpecToDefault(const std::string& typeName);
 
+    /// 開発者用の設定ファイル（Release に同梱する）へ保存するか（初期値は保存する）。
+    /// Debug でだけ使う種類（確認用のウィンドウなど）は false にする
+    static void SetSavedToFile(const std::string& typeName, bool saved);
+    static bool IsSavedToFile(const std::string& typeName);
+
     /// 範囲を持っている種類か
     static bool HasType(const std::string& typeName);
     /// 範囲を持っている種類の名前の一覧（名前の順）
