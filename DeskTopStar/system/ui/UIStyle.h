@@ -29,6 +29,10 @@ namespace UIStyle
     inline const Color kIconColor      = Color(1.00f, 1.00f, 1.00f, 1.00f);  ///< アイコン（画像の色のまま）
     inline const Color kIconDisabled   = Color(1.00f, 1.00f, 1.00f, 0.40f);  ///< 無効のときのアイコン
 
+    inline constexpr float kButtonFontSize = 14.0f;                          ///< ボタンの文字の大きさ
+    inline const Color kButtonText         = Color(0.15f, 0.15f, 0.18f, 1.00f);  ///< ボタンの文字（白い板の上で読める色）
+    inline const Color kButtonTextDisabled = Color(0.15f, 0.15f, 0.18f, 0.40f);  ///< 無効のときのボタンの文字
+
     // ---- パネル ----------------------------------------------------------------
     inline constexpr float kPanelCorner = 10.0f;                              ///< パネルの角の丸み
     inline const Color kPanelColor      = Color(0.10f, 0.10f, 0.14f, 0.60f);  ///< パネルの色

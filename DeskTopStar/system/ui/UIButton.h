@@ -2,14 +2,19 @@
 //==============================================================================
 // UIButton.h
 //
-//  ボタン（角丸の板＋アイコン）と、押すたびにオン・オフが切り替わるボタン。
+//  ボタン（角丸の板＋アイコン＋文字）と、押すたびにオン・オフが切り替わるボタン。
 //  板の色は「通常・カーソルが乗っている・押している・無効」で変わる。
+//  文字は SetText で付ける（子の UIText を作る。名前は「ボタンの名前.Text」になり、UI Editor で書き換えて保存できる）。
+//  アイコンと文字の両方があるときは、アイコンを左端に、文字を残りの幅に置く（片方だけなら中央）。
 //==============================================================================
 
 #include <functional>
 #include <string>
+#include <string_view>
 #include "UIElement.h"
 #include "UIStyle.h"
+
+class UIText;
 
 class UIButton : public UIElement
 {
@@ -31,6 +36,13 @@ public:
     /// 押して、ボタンの上で離したときの処理
     void SetOnClick(std::function<void()> handler) { m_OnClick = std::move(handler); }
 
+    /// ボタンの上に表示する文字（UTF-8）。初めて呼んだときに、文字の部品（UIText）を子として作る
+    void SetText(const std::string& textUtf8);
+    /// u8"..." で書いた文字（Shift-JIS のファイルから日本語を渡すときはこちらを使う）
+    void SetText(std::u8string_view textUtf8);
+    /// 文字の部品（SetText を呼んでいなければ nullptr）。文字の大きさなどを変えるときに使う
+    UIText* GetLabel() const { return m_Label; }
+
     /// 調整色（板・アイコンの色に掛ける。白なら元の色のまま）
     void SetPlateTint(const Color& tint) { m_PlateTint = tint; }
     void SetIconTint(const Color& tint)  { m_IconTint = tint; }
@@ -45,6 +57,8 @@ public:
 protected:
     void OnDraw() override;
     void OnMouseUp(float x, float y, bool inside) override;
+    /// 文字の部品に名前（「ボタンの名前.Text」）を付ける（UIOverrides::Attach が値を入れる前に呼ばれる）
+    void OnCaptureDefaults() override;
 
     /// クリックされたときの処理（切り替えボタンが上書きする）
     virtual void OnClicked();
@@ -57,7 +71,11 @@ protected:
     Color m_ColorDisabled = UIStyle::kButtonDisabled;
 
 private:
+    /// 文字の部品を作る（作ってあれば何もしない）
+    UIText* EnsureLabel();
+
     std::string           m_IconPath;
+    UIText*               m_Label       = nullptr;   ///< 文字の部品（子として持つ。破棄は子の一覧が行う）
     Color                 m_IconColor   = UIStyle::kIconColor;
     float                 m_IconPadding = UIStyle::kButtonPadding;
     float                 m_Corner      = UIStyle::kButtonCorner;

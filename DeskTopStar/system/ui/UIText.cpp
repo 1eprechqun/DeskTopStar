@@ -175,7 +175,10 @@ void UIText::OnDraw()
 
     // 部品の四角形の中で、揃え方に合わせて置く（縦は中央）。
     // 画像の画素と画面の画素がずれるとにじむので、整数のピクセルに合わせる
-    const UIRect& rect = GetRect();
+    // 左右の余白を除いた内側で揃え方を計算する
+    const UIRect& outer = GetRect();
+    const UIRect  rect{ outer.x + m_InsetLeft, outer.y,
+                        (std::max)(0.0f, outer.w - m_InsetLeft - m_InsetRight), outer.h };
     float x = rect.x;
     if (m_Align == Align::Center)
     {

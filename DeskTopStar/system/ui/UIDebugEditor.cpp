@@ -10,6 +10,7 @@
 #include "UIStyle.h"
 #include "UIOverrides.h"
 #include "UIText.h"
+#include "UIButton.h"
 #include "../DeveloperSettings.h"
 #include "../imgui/imgui.h"
 
@@ -385,6 +386,19 @@ void UIDebugEditor::DrawPanel()
             if (changed)
             {
                 UIOverrides::OnElementEdited(*g_selected);   // 同じ名前の部品（ほかのウィンドウの簡易設定 UI など）へ写す
+            }
+
+            // ボタンを選んでいるときは、そのボタンの文字の部品の欄も出す（文字の上で Alt+クリックしなくても編集できるように）
+            if (const UIButton* button = dynamic_cast<const UIButton*>(g_selected); button != nullptr && button->GetLabel() != nullptr)
+            {
+                UIText& label = *button->GetLabel();
+                ImGui::PushID("ButtonLabel");
+                ImGui::Text("Button text : %s", label.GetName().empty() ? "(no name)" : label.GetName().c_str());
+                if (DrawTextSection(label))
+                {
+                    UIOverrides::OnElementEdited(label);
+                }
+                ImGui::PopID();
             }
         }
     }

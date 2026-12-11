@@ -55,6 +55,9 @@ public:
     void  SetAlign(Align align);
     Align GetAlign() const { return m_Align; }
 
+    /// 部品の四角形の左右に空ける余白（揃え方はこの内側で計算する。ボタンのアイコンを避けるのに使う）
+    void SetContentInsets(float left, float right) { m_InsetLeft = left; m_InsetRight = right; }
+
     /// 文字の色（調整色を掛ける前の色）
     void SetColor(const Color& color) { m_Color = color; }
 
@@ -109,4 +112,6 @@ private:
     float m_TextW  = 0.0f;   ///< 文字の部分の大きさ（揃え方の計算に使う。100% のときの値）
     float m_TextH  = 0.0f;
     float m_BuiltScale = 0.0f;   ///< 画像を作ったときの表示の拡大率（変わったら作り直す）
+    float m_InsetLeft  = 0.0f;   ///< 揃え方の計算で空ける左の余白（100% のときの値）
+    float m_InsetRight = 0.0f;   ///< 同じく右の余白
 };
