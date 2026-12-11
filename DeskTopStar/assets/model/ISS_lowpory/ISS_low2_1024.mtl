@@ -1,0 +1,12 @@
+# ISS low-poly material (1024)
+# basecolor: sRGB / normal: tangent space, DirectX (green = Y-)
+
+newmtl ISS_mat
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ns 50.0
+d 1.000000
+illum 2
+map_Kd ISS_low2_basecolor_1024.png
+norm ISS_low2_normal_1024.png

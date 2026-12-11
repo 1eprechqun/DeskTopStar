@@ -71,7 +71,10 @@ namespace {
 		u8"assets/model/jack2/JACK式ピピ美_冬服1.0_ボーン構造verPBR.gmdl",
 		u8"assets/model/StarDestroyer/StarDestroyerPBR.gmdl",
 		u8"assets/model/TIE-Fighter/TIE_FighterPBR.gmdl",
-		u8"assets/model/X-Wing/X-WingPBR.gmdl"
+		u8"assets/model/X-Wing/X-WingPBR.gmdl",
+		u8"assets/model/ISS_lowpory/ISS_low2_1024PBR.gmdl",
+		u8"assets/model/rocket/Blue+RocketPBR.gmdl",
+		u8"assets/model/tree/lowpolytree02PBR.gmdl"
 	};
 	constexpr int MODEL_PRESET_COUNT = static_cast<int>(std::size(MODEL_PRESETS_U8));
 

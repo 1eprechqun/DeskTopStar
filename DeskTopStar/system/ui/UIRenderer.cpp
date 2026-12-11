@@ -264,6 +264,36 @@ void UIRenderer::DrawImageFit(CTexture* texture, const UIRect& rect, const Color
              UIRect{ 0.0f, 0.0f, 1.0f, 1.0f }, tint, texture);
 }
 
+void UIRenderer::DrawImageCover(CTexture* texture, const UIRect& rect, const Color& tint, float focusX, float focusY)
+{
+    if (texture == nullptr || texture->GetWidth() <= 0 || texture->GetHeight() <= 0 ||
+        rect.w <= 0.0f || rect.h <= 0.0f)
+    {
+        return;
+    }
+
+    const float texAspect  = static_cast<float>(texture->GetWidth()) / static_cast<float>(texture->GetHeight());
+    const float rectAspect = rect.w / rect.h;
+
+    // 使う部分の大きさ（UV）。画像より横長の枠なら上下を、縦長の枠なら左右を切る
+    float useW = 1.0f;
+    float useH = 1.0f;
+    if (rectAspect > texAspect)
+    {
+        useH = texAspect / rectAspect;
+    }
+    else
+    {
+        useW = rectAspect / texAspect;
+    }
+
+    // 切り取る位置：残す中心の指定に合わせて、余った分を前後に振り分ける
+    const float u0 = (1.0f - useW) * std::clamp(focusX, 0.0f, 1.0f);
+    const float v0 = (1.0f - useH) * std::clamp(focusY, 0.0f, 1.0f);
+
+    DrawQuad(rect, UIRect{ u0, v0, useW, useH }, tint, texture);
+}
+
 void UIRenderer::DrawNineSlice(CTexture* texture, const UIRect& rect,
                                float textureCorner, float screenCorner, const Color& tint)
 {

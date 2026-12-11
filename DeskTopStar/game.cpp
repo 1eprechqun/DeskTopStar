@@ -17,12 +17,19 @@
 #include	"system/ui/UIHoverGroup.h"
 #include	"system/ui/UIOverrides.h"
 #include	"debug/GameDebug.h"
+#include	"game/TitleScreen.h"
+#include	"game/GameNavigation.h"
+#include	"game/ModelCache.h"
+#include	"game/GameAssets.h"
+#include	"system/audio/AudioEngine.h"
 
 namespace
 {
 	// メインウィンドウの右上のボタン（設定・閉じる）のまとまり。
 	//   持ち主はメインウィンドウの自前 UI（UICanvas。WindowManager がウィンドウごとに持つ）
 	UIHoverGroup* g_mainButtons = nullptr;
+	// 右上の設定ボタン（タイトル画面の間は隠す）
+	UIButton*     g_settingsButton = nullptr;
 
 	// 設定ボタンを押したとき：本設定画面を開く（開いていれば元の表示に戻す）
 	void OnSettingsButton()
@@ -52,6 +59,7 @@ namespace
 		settings->SetOffset(0.0f, 0.0f);
 		settings->SetIcon("assets/texture/Option.png");
 		settings->SetOnClick([]() { OnSettingsButton(); });
+		g_settingsButton = settings;
 
 		// 閉じる（右端）：メインウィンドウを閉じるとアプリが終わる
 		auto* close = g_mainButtons->AddChild<UIButton>();
@@ -65,6 +73,40 @@ namespace
 				PostMessage(window->GetHWnd(), WM_CLOSE, 0, 0);
 			}
 		});
+	}
+
+	// 「ステーションへ戻る」を押したとき：メインウィンドウの中身をステーションの画面にする
+	void OnTitleStart()
+	{
+		GameNavigation::GoToStation();
+	}
+
+	// 先に読み込むまでに待つ更新の回数（1 回目の更新の後に、タイトル画面が描かれる）
+	int g_preloadCountdown = 2;
+
+	// タイトル画面を一度描いてから、ゲームで使うモデルを先に読み込んでおく（1 回だけ）。
+	//   「ステーションへ戻る」を押したときに読み込みで止まらないようにする。
+	//   読み込んでいる間は画面が止まるが、BGM は別のスレッドなので途切れない
+	void PreloadModelsOnce()
+	{
+		if (g_preloadCountdown <= 0)
+		{
+			return;
+		}
+		if (--g_preloadCountdown > 0)
+		{
+			return;
+		}
+		ModelCache::Preload(GameModels::kStation);
+	}
+
+	// 右上のボタンの表示を、今の画面に合わせる（タイトル画面の間は閉じるボタンだけ）
+	void UpdateMainButtons()
+	{
+		if (g_settingsButton != nullptr)
+		{
+			g_settingsButton->SetVisible(!TitleScreen::IsOpen());
+		}
 	}
 
 }
@@ -94,12 +136,19 @@ void gameinit()
 	{
 		throw std::runtime_error("Failed to initialize UI renderer.");
 	}
+	// 音の初期化（失敗しても音が鳴らないだけで、ゲームは続ける）
+	AudioEngine::Init();
+
 	CWindow*  mainWindow = Application::GetMainWindow();
 	UICanvas* mainCanvas = WindowManager::GetCanvas(mainWindow);
 	if (mainCanvas == nullptr)
 	{
 		throw std::runtime_error("Main window has no UI canvas.");
 	}
+	// タイトル画面（隠した状態）。本設定画面・右上のボタンが手前に出るように、それらより先に作る
+	TitleScreen::Build(*mainWindow, *mainCanvas, []() { OnTitleStart(); });
+	// ステーション ⇔ 自分の星の切り替えボタン（隠した状態）。本設定画面・右上のボタンが手前に出るように、それらより先に作る
+	GameNavigation::Build(*mainWindow, *mainCanvas);
 	// 本設定画面（隠した状態）。右上のボタンが手前に出るように、ボタンより先に作る
 	SettingsScreen::Build(*mainWindow, *mainCanvas);
 	BuildMainButtons(*mainCanvas);
@@ -128,8 +177,9 @@ void gameinit()
 		UIOverrides::Attach(canvas);
 	});
 
-	// メインウィンドウの中身：モデル表示のシーン（実際に載せるのは最初の更新の頭）
-	WindowManager::SetContent(mainWindow, std::make_unique<SceneContent>("MymodelScene"));
+	// メインウィンドウの中身：タイトル画面から始める（実際に載せるのは最初の更新の頭）
+	TitleScreen::Open();
+	UpdateMainButtons();
 
 	// 前回終了時に開いていた登録ウィンドウを開き直す（ユーザー用の設定でオンのときだけ。定義を登録した後に呼ぶ）
 	WindowManager::RestoreOpenWindows();
@@ -145,6 +195,12 @@ void gameupdate(uint64_t deltatime)
 
 	// 全ウィンドウの中身の更新（予約した中身の入れ替えもここで行う）
 	WindowManager::Update(deltatime);
+
+	// 右上のボタンの表示を、今の画面に合わせる（中身の入れ替えの後）
+	UpdateMainButtons();
+
+	// ゲームで使うモデルを先に読み込む（タイトル画面を一度描いた後に 1 回だけ）
+	PreloadModelsOnce();
 
 	// 簡易設定 UI：外をクリックしたら閉じる・ボタンの見た目をウィンドウの状態に合わせる
 	QuickSettingsMenu::Update();
@@ -162,11 +218,20 @@ void gamedispose()
 	// 部品への参照を消す（部品は自前 UI と一緒に破棄される）
 	GameDebug::Dispose();
 	g_mainButtons = nullptr;
+	g_settingsButton = nullptr;
+	TitleScreen::Clear();
+	GameNavigation::Clear();
 	QuickSettingsMenu::Clear();
 	SettingsScreen::Clear();
 
 	// 全ウィンドウの中身を外し、自前 UI を破棄する（画像などはデバイスより先に解放する）
 	WindowManager::DisposeContentsAndUI();
+
+	// 取っておいたモデルを捨てる（中身を外した後、デバイスより先に解放する）
+	ModelCache::Clear();
+
+	// 音の終了処理（音はすべて止めてある。BGM は TitleScreen::Clear で止める）
+	AudioEngine::Dispose();
 	UIRenderer::Dispose();
 
 	// デバッグUIの終了処理

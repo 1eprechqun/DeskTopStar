@@ -105,6 +105,13 @@ public:
     static void DrawImageFit(CTexture* texture, const UIRect& rect,
                              const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
 
+    /// 画像の縦横比を保ったまま、rect をすき間なく埋めて描く（はみ出した部分は切る）。
+    /// @param focusX 画像の横のどこを中心に残すか（0〜1。0.5 なら真ん中）
+    /// @param focusY 画像の縦のどこを中心に残すか（0〜1。0.5 なら真ん中）
+    static void DrawImageCover(CTexture* texture, const UIRect& rect,
+                               const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f),
+                               float focusX = 0.5f, float focusY = 0.5f);
+
     /// 画像を 9 分割して描く（角は大きさを変えずに描き、辺と中央だけを伸ばす）。
     /// 角丸の板を、角の丸みを崩さずに好きな大きさで描くために使う
     /// @param textureCorner 画像の角として切り取る幅（画像のピクセル）

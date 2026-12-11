@@ -43,6 +43,12 @@
     <Filter Include="ソース ファイル\debug">
       <UniqueIdentifier>{3d5a8c21-6f4e-4b7a-9e12-8c0f5b6d2a47}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソース ファイル\game">
+      <UniqueIdentifier>{8e2f4b6a-1c3d-4e5f-a7b9-2d4c6e8f0a13}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\system\audio">
+      <UniqueIdentifier>{5c1a7e3b-9d2f-4a6c-8b0e-3f7d1c5a9e24}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="system\AimOrientation.h">
@@ -212,6 +218,36 @@
     </ClInclude>
     <ClInclude Include="debug\GameDebug.h">
       <Filter>ソース ファイル\debug</Filter>
+    </ClInclude>
+    <ClInclude Include="game\TitleScreen.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\GameRender.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\Planet.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\GameNavigation.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\StationContent.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\PlanetContent.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\ModelCache.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\GameAssets.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="system\audio\AudioEngine.h">
+      <Filter>ソース ファイル\system\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="system\audio\StreamingSound.h">
+      <Filter>ソース ファイル\system\audio</Filter>
     </ClInclude>
     <ClInclude Include="main.h">
       <Filter>ソース ファイル</Filter>
@@ -466,6 +502,33 @@
     </ClCompile>
     <ClCompile Include="debug\GameDebug.cpp">
       <Filter>ソース ファイル\debug</Filter>
+    </ClCompile>
+    <ClCompile Include="game\TitleScreen.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\GameRender.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\Planet.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\GameNavigation.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\StationContent.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\PlanetContent.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\ModelCache.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="system\audio\AudioEngine.cpp">
+      <Filter>ソース ファイル\system\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="system\audio\StreamingSound.cpp">
+      <Filter>ソース ファイル\system\audio</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>ソース ファイル</Filter>
