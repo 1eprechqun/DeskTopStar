@@ -8,7 +8,7 @@
 class IScene;
 
 /**
- * @brief シーン（IScene）をウィンドウの中身として載せるクラスです。
+ * @brief シーン（IScene）を IWindowContent としてウィンドウに載せるクラスです。
  * @details SceneClassFactory に登録した名前でシーンを作り、init・update・draw・dispose を呼ぶ。
  *          シーンは載せたときに作り、外したときに破棄する。隠れている間はシーンを持ったまま止める。
  */

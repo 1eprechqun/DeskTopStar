@@ -2,17 +2,20 @@
 //==============================================================================
 // StreamingSound.h
 //
-//  ファイルを少しずつ読みながら鳴らす音（ストリーミング再生）。BGM のような長い音に使う。
-//  ・Media Foundation で mp3 などを読み、16bit PCM に変換して XAudio2 のソースボイスへ送る
-//  ・読み込みは専用のスレッドで行う（ウィンドウのドラッグ中などにゲームのループが止まっても、音が途切れない）
-//  ・ループ再生のときは、最後まで行ったらファイルの頭に戻る
-//  ・止めるときは、すぐ止める（Stop）か、だんだん小さくしてから止める（FadeOut）
+//  BGM のような長い音のストリーミング再生（ファイルを少しずつ読みながら鳴らす）。
+//  ・IMFSourceReader で 16bit PCM にデコードし、IXAudio2SourceVoice に渡す。
+//  ・デコードは専用のスレッドで行う。ウィンドウをドラッグしている間は Windows がメインループを止めるが、
+//    別スレッドなら音のデータが途切れない。
+//  ・0.25 秒分のバッファを 3 つ使い回し、先にキューへ積んでおく。1 つ鳴り終わるたびに
+//    OnBufferEnd でイベントが立つので、次のデータを読んで積む。
+//  ・ループ再生のときは、ファイルの終わりまで来たら先頭へシークする。
+//  ・Stop はスレッドが終わるまで待つ（join）。FadeOut は待たずに戻り、スレッドが音量を下げてから自分で終わる。
 //
 //  使い方
 //    StreamingSound bgm;
-//    bgm.Play(L"assets/sound/BGM/xxx.mp3", true);   // ループ再生
-//    bgm.FadeOut(0.5f);                              // 0.5 秒で小さくして止める
-//  AudioEngine::Dispose より前に、Stop で止めておくこと。
+//    bgm.Play(L"assets/sound/BGM/xxx.mp3", true);
+//    bgm.FadeOut(0.5f);
+//  IXAudio2 を解放した後にボイスが残らないよう、AudioEngine::Dispose より前に Stop すること。
 //==============================================================================
 
 #include <Windows.h>
@@ -30,36 +33,36 @@ public:
     StreamingSound& operator=(const StreamingSound&) = delete;
 
     /**
-     * @brief 再生を始めます（鳴っていれば止めてから始める）。
-     * @param path ファイルのパス（作業フォルダからの相対パスも使える）
-     * @param loop true なら最後まで行ったら頭に戻る
-     * @return 読み込み用のスレッドを起こせたら true（音を鳴らせないときは false）。
-     *         ファイルが開けないなどの失敗は、Visual Studio の出力に出して鳴らないだけ
+     * @brief 再生を始めます（鳴っていれば Stop してから始める）。
+     * @param path ファイルのパス。作業フォルダからの相対パスでよい（中で GetFullPathNameW で絶対パスにする）。
+     * @param loop true なら、終わりまで来たら先頭に戻って繰り返す。
+     * @return デコード用のスレッドを起動できたら true。AudioEngine が使えないときは false。
+     * @note ファイルが開けない・デコードできないといった失敗はスレッドの中で分かるので、OutputDebugString に出して音を鳴らさずに終わる。
      */
     bool Play(const std::wstring& path, bool loop);
 
-    /// すぐに止める（読み込み用のスレッドが終わるまで待つ）
+    /// すぐに止める。デコード用のスレッドが終わる（ボイスが破棄される）まで待つ。
     void Stop();
-    /// seconds 秒かけて小さくしてから止める（待たない）。0 以下ならすぐに止める
+    /// seconds 秒かけて音量を 0 まで下げてから止める（呼んだ側は待たない）。0 以下なら Stop と同じ。
     void FadeOut(float seconds);
 
-    /// 音量（0〜1）
+    /// 音量（0〜1）。デコード用のスレッドが次にループを回ったときに反映される。
     void  SetVolume(float volume);
     float GetVolume() const { return m_Volume.load(); }
 
-    /// 鳴っているか（フェードアウトの途中も含む）
+    /// 再生中か（フェードアウト中を含む）。
     bool IsPlaying() const { return m_Thread.joinable() && !m_Finished.load(); }
 
 private:
-    /// 読み込み用のスレッドの中身
+    /// スレッドで最初に呼ばれる関数。COM（MTA）を初期化して Stream を呼び、終わったら後始末をする。
     void ThreadMain(std::wstring path, bool loop);
-    /// ファイルを開いて、止めるまで（ループしないときは最後まで）鳴らす
+    /// デコードしてバッファを積むループ。止める指示・フェードの終わり・（ループしないときの）再生の終わりで戻る。
     void Stream(const std::wstring& path, bool loop);
 
     std::thread        m_Thread;
-    HANDLE             m_WakeEvent   = nullptr;   ///< バッファが鳴り終わった・止めてほしい、を知らせる
+    HANDLE             m_WakeEvent   = nullptr;   ///< 自動リセットのイベント。バッファが鳴り終わったときと、止める指示のときに立てる。
     std::atomic<bool>  m_StopRequest { false };
     std::atomic<bool>  m_Finished    { true };
     std::atomic<float> m_Volume      { 1.0f };
-    std::atomic<float> m_FadeSeconds { -1.0f };   ///< 0 以上ならフェードアウトを頼まれている
+    std::atomic<float> m_FadeSeconds { -1.0f };   ///< 0 以上ならフェードアウトの指示あり（値はフェードの時間 [s]）。
 };

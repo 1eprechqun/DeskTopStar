@@ -8,11 +8,11 @@
 
 namespace
 {
-    // 登録名（モデル表示のシーンと同じ）
+    // ShaderManager の登録名。MymodelScene と同じシェーダを使うため、同じ名前にしている。
     constexpr const char* kVertexLightingKey = "Shader3D";
     constexpr const char* kPbrKey            = "Shader3D_PBR";
 
-    /// 登録されていなければ作って登録し、登録されているシェーダを返す
+    /// key がまだ登録されていなければ vs / ps から作って登録し、登録されているシェーダを返す。
     CShader* GetOrCreate(const char* key, const char* vs, const char* ps)
     {
         if (!ShaderManager::Contains(key))
@@ -37,7 +37,7 @@ CShader* GameRender::GetPbrShader()
 
 void GameRender::ApplySunLight(float sunAzimuth, float sunElevation, float intensity, float ambient)
 {
-    // 恒星のある方向（単位ベクトル）。光が進む向きはその逆
+    // 方位・仰角から恒星のある方向の単位ベクトルを求める。光が進む向きはその反対。
     const float cosElevation = std::cos(sunElevation);
     const Vector3 toSun(cosElevation * std::sin(sunAzimuth),
                         std::sin(sunElevation),

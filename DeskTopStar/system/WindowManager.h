@@ -59,7 +59,7 @@ struct WindowDefinition
     WindowAnchor             firstAnchor  = WindowAnchor::Center;      ///< 初めて開くときの位置の基準
     int                      firstOffsetX = 0;                         ///< 基準からのずらし量（角なら内側へ、中央なら右・下へ。表示スケール 100% のときの値）
     int                      firstOffsetY = 0;
-    std::function<std::unique_ptr<IWindowContent>()> createContent;   ///< 開くたびに中身を作る（なければ中身なし）
+    std::function<std::unique_ptr<IWindowContent>()> createContent;   ///< 開くたびに IWindowContent を作る（なければ IWindowContent なし）
 };
 
 /**
@@ -69,9 +69,9 @@ struct WindowDefinition
  *          ・生成・破棄は予約して、毎フレームの更新の頭でまとめて行う（閉じたウィンドウもここで片付ける）
  *          ・生成元が閉じられたら、そこから作ったウィンドウ（孫も含む）も一緒に閉じる
  *          ・ウィンドウの定義を名前で登録しておき、ボタンなどから開く・閉じる（同じ登録名は全体で 1 枚だけ）
- *          ・ウィンドウごとに描画先（CRenderTarget）・自前 UI（UICanvas）・中身（IWindowContent）を持つ。
- *            中身は重ねて持てる（一番上だけを表示し、外すと下の中身に戻る）
- *          ・毎フレーム、全ウィンドウの中身を更新し、描画する
+ *          ・ウィンドウごとに描画先（CRenderTarget）・UICanvas・IWindowContent を持つ。
+ *            IWindowContent は重ねて持てる（一番上だけを表示し、外すと下の IWindowContent に戻る）
+ *          ・毎フレーム、全ウィンドウの IWindowContent を更新し、描画する
  */
 class WindowManager
 {
@@ -84,7 +84,7 @@ public:
     /// 描画先を持っていないウィンドウに描画先を作る（Renderer::Init の後に呼ぶ）。
     /// これより後に生成したウィンドウは、生成したときに作る
     static bool CreateRenderTargets();
-    /// 全ウィンドウの中身を外し、自前 UI を破棄する（UIRenderer::Dispose の前に呼ぶ）
+    /// 全ウィンドウの IWindowContent を外し、UICanvas を破棄する（UIRenderer::Dispose の前に呼ぶ）
     static void DisposeContentsAndUI();
     /// 全ウィンドウの描画先を破棄する（Renderer::Dispose の前に呼ぶ）
     static void DisposeRenderTargets();
@@ -102,7 +102,7 @@ public:
      * @param desc    生成の設定
      * @param creator 生成元のウィンドウ（ないときは nullptr）。ピンはここから引き継ぐ
      * @return 生成したウィンドウ（失敗したら nullptr）。持ち主は WindowManager
-     * @details 起動時など、毎フレームの処理の外で使う。中身の処理やパネルの中からは RequestCreate を使う
+     * @details 起動時など、毎フレームの処理の外で使う。IWindowContent の処理やパネルの中からは RequestCreate を使う
      */
     static CWindow* Create(const WindowCreateDesc& desc, const CWindow* creator);
 
@@ -111,13 +111,13 @@ public:
      * @brief ウィンドウの生成を予約します（次の Update の頭で生成し、content を載せる）。
      * @param desc    生成の設定（文字列は写しておくので、呼んだ後に消えてもよい）
      * @param creator 生成元のウィンドウ（ないときは nullptr）。ピンは予約したときの状態で引き継ぐ
-     * @param content 載せる中身（nullptr なら中身なし）。生成に失敗したときは破棄する
+     * @param content 載せる IWindowContent（nullptr なら IWindowContent なし）。生成に失敗したときは破棄する
      * @return 生成するウィンドウの番号（予約した時点で決まる）
-     * @details 中身の処理やパネルの中からでも安全に呼べる
+     * @details IWindowContent の処理やパネルの中からでも安全に呼べる
      */
     static WindowId RequestCreate(const WindowCreateDesc& desc, const CWindow* creator, std::unique_ptr<IWindowContent> content);
     /**
-     * @brief ウィンドウの破棄を予約します（次の Update の頭で、中身・自前 UI・描画先と一緒に破棄する）。
+     * @brief ウィンドウの破棄を予約します（次の Update の頭で、IWindowContent・UICanvas・描画先と一緒に破棄する）。
      * @details メインウィンドウのときは閉じる操作を送り、アプリを終了する。
      *          メインウィンドウ以外を Alt+F4 などで閉じたときも、この予約になる。
      *          このウィンドウを生成元にして作ったウィンドウ（孫も含む）も一緒に閉じる
@@ -152,17 +152,17 @@ public:
     /// 終了時、ユーザー用の設定を保存する前に呼ぶ
     static void StoreWindowStates();
 
-    // ---- 中身 ------------------------------------------------------------------
+    // ---- IWindowContent ------------------------------------------------------------------
     //   どれも予約だけ行い、実際の入れ替えは次の Update の頭で、頼んだ順に行う
-    /// 中身を載せる（重なっている中身はすべて外して破棄する。nullptr なら外すだけ）
+    /// IWindowContent を載せる（重なっている IWindowContent はすべて外して破棄する。nullptr なら外すだけ）
     static void SetContent(const CWindow* window, std::unique_ptr<IWindowContent> content);
-    /// 今の中身の上に、別の中身を一時的に載せる（今の中身は破棄せず、状態を持ったまま止める）
+    /// 今の IWindowContent の上に、別の IWindowContent を一時的に載せる（今の IWindowContent は破棄せず、状態を持ったまま止める）
     static void PushContent(const CWindow* window, std::unique_ptr<IWindowContent> content);
-    /// 一番上の中身を外して破棄し、下の中身に戻す（中身が 1 つだけのときは何もしない）
+    /// 一番上の IWindowContent を外して破棄し、下の IWindowContent に戻す（IWindowContent が 1 つだけのときは何もしない）
     static void PopContent(const CWindow* window);
-    /// 表示している中身（一番上。入れ替えを予約している間は前の中身。ないときは nullptr）
+    /// 表示している IWindowContent（一番上。入れ替えを予約している間は前の IWindowContent。ないときは nullptr）
     static IWindowContent* GetContent(const CWindow* window);
-    /// 重なっている中身の数（表示している中身も含む）
+    /// 重なっている IWindowContent の数（表示している IWindowContent も含む）
     static std::size_t GetContentDepth(const CWindow* window);
 
     // ---- ウィンドウとその持ち物 -------------------------------------------------
@@ -173,7 +173,7 @@ public:
     static CRenderTarget* GetRenderTarget(const CWindow* window);
     /// カーソルの位置に合わせて出し入れするボタンのまとまりを設定する（持ち主はそのウィンドウの UICanvas）
     static void SetHoverGroup(const CWindow* window, UIHoverGroup* group);
-    /// ウィンドウの大きさを決め直す。表示中の中身が大きさを決めるならそれに任せ（本設定画面など）、
+    /// ウィンドウの大きさを決め直す。表示中の IWindowContent が大きさを決めるならそれに任せ（本設定画面など）、
     /// そうでなければ種類の大きさの設定（最小〜最大と割合）で決める
     static void ApplySize(CWindow& window);
     /// 種類の大きさの設定を、その種類の全ウィンドウへ適用する（1 枚ずつ ApplySize を通す）
@@ -191,17 +191,17 @@ public:
     using RightClickHandler = std::function<void(CWindow& window, int x, int y)>;
     static void SetOnRightClick(RightClickHandler handler);
 
-    /// ウィンドウを生成したときに呼ばれる処理（そのウィンドウの自前 UI に部品を作るのに使う）。
+    /// ウィンドウを生成したときに呼ばれる処理（そのウィンドウの UICanvas に UIElement を作るのに使う）。
     /// 設定した後に生成したウィンドウだけが対象（それより前に生成したウィンドウには、自分で同じことをする）
     using WindowCreatedHandler = std::function<void(CWindow& window, UICanvas& canvas)>;
     static void SetOnWindowCreated(WindowCreatedHandler handler);
 
     // ---- 毎フレーム ------------------------------------------------------------
-    /// 予約を片付けてから（閉じたウィンドウの破棄 → ウィンドウの生成 → 中身の入れ替え）、全ウィンドウの中身を更新する
+    /// 予約を片付けてから（閉じたウィンドウの破棄 → ウィンドウの生成 → IWindowContent の入れ替え）、全ウィンドウの IWindowContent を更新する
     static void Update(uint64_t deltaTime);
-    /// 全ウィンドウを描く（大きさ合わせ → 中身 → 自前 UI → Debug の ImGui → Present → クリックの判定）。
+    /// 全ウィンドウを描く（大きさ合わせ → IWindowContent → UICanvas → Debug の ImGui → Present → クリックの判定）。
     /// 垂直同期を待つのは、1 フレームで最初に描いたウィンドウだけ（枚数が増えても速さが落ちないように）
     static void Draw(uint64_t deltaTime);
-    /// 全ウィンドウの中身の Debug の ImGui のパネルを描く（DebugUI に登録して使う）
+    /// 全ウィンドウの IWindowContent の Debug の ImGui のパネルを描く（DebugUI に登録して使う）
     static void DrawDebugUI();
 };

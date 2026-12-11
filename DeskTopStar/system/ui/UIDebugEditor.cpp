@@ -16,8 +16,8 @@
 
 namespace
 {
-    UICanvas*  g_canvas   = nullptr;   // 選んだ部品のキャンバス
-    UIElement* g_selected = nullptr;   // 選んでいる部品
+    UICanvas*  g_canvas   = nullptr;   // 選んだ UIElement のキャンバス
+    UIElement* g_selected = nullptr;   // 選んでいる UIElement
 
     const Color     kSelectionColor = Color(1.0f, 0.85f, 0.1f, 1.0f);   // 選択枠の色
     constexpr float kSelectionWidth = 2.0f;                            // 選択枠の太さ
@@ -28,11 +28,11 @@ namespace
     {
         bool       active        = false;
         bool       dragging      = false;
-        UIElement* hit           = nullptr;   ///< 押した位置の部品
-        bool       cycleOnClick  = false;     ///< 動かさずに離したら親へ選び直すか（選んでいる部品の上で押した）
+        UIElement* hit           = nullptr;   ///< 押した位置の UIElement
+        bool       cycleOnClick  = false;     ///< 動かさずに離したら親へ選び直すか（選んでいる UIElement の上で押した）
         float      startX        = 0.0f;
         float      startY        = 0.0f;
-        float      startOffsetX  = 0.0f;      ///< ドラッグを始めたときの、選んでいる部品のずらし量
+        float      startOffsetX  = 0.0f;      ///< ドラッグを始めたときの、選んでいる UIElement のずらし量
         float      startOffsetY  = 0.0f;
     };
     AltPress g_press;
@@ -233,7 +233,7 @@ bool UIDebugEditor::BeginAltPress(UICanvas& canvas, float x, float y)
 {
     g_press = AltPress{};
 
-    // 部品の座標（表示スケール 100% のときの値）に直す
+    // UIElement の座標（表示スケール 100% のときの値）に直す
     x = canvas.ToCanvas(x);
     y = canvas.ToCanvas(y);
 
@@ -241,7 +241,7 @@ bool UIDebugEditor::BeginAltPress(UICanvas& canvas, float x, float y)
     UIElement* hit  = root->PickTest(x, y);
     if (hit == root)
     {
-        hit = nullptr;   // 一番上の部品（ウィンドウ全体）は選ばない
+        hit = nullptr;   // 一番上の UIElement（ウィンドウ全体）は選ばない
     }
     if (hit == nullptr)
     {
@@ -249,8 +249,8 @@ bool UIDebugEditor::BeginAltPress(UICanvas& canvas, float x, float y)
         return false;
     }
 
-    // 選んでいる部品（またはその子）の上なら、選択はそのまま（ドラッグなら選んでいる部品を動かす）。
-    // それ以外なら、押した部品を選ぶ
+    // 選んでいる UIElement（またはその子）の上なら、選択はそのまま（ドラッグなら選んでいる UIElement を動かす）。
+    // それ以外なら、押した UIElement を選ぶ
     const bool onSelected = (g_canvas == &canvas && g_selected != nullptr && IsSelfOrDescendant(hit, g_selected));
     if (!onSelected)
     {
@@ -274,7 +274,7 @@ void UIDebugEditor::AltMove(float x, float y)
         return;
     }
 
-    // 部品の座標（表示スケール 100% のときの値）に直す
+    // UIElement の座標（表示スケール 100% のときの値）に直す
     x = g_canvas->ToCanvas(x);
     y = g_canvas->ToCanvas(y);
 
@@ -293,7 +293,7 @@ void UIDebugEditor::AltMove(float x, float y)
     if (g_selected->IsLayoutEditable())
     {
         g_selected->SetOffset(std::round(g_press.startOffsetX + dx), std::round(g_press.startOffsetY + dy));
-        UIOverrides::OnElementEdited(*g_selected);   // 同じ名前の部品へ写す
+        UIOverrides::OnElementEdited(*g_selected);   // 同じ名前の UIElement へ写す
     }
 }
 
@@ -304,7 +304,7 @@ void UIDebugEditor::AltRelease(float /*x*/, float /*y*/)
         return;
     }
 
-    // 動かさずに、選んでいる部品の上で離した：親を選ぶ。一番上まで来たら押した部品に戻る
+    // 動かさずに、選んでいる UIElement の上で離した：親を選ぶ。一番上まで来たら押した UIElement に戻る
     if (!g_press.dragging && g_press.cycleOnClick && g_canvas != nullptr && g_selected != nullptr)
     {
         UIElement* parent = g_selected->GetParent();
@@ -330,7 +330,7 @@ void UIDebugEditor::DrawSelection(UICanvas& canvas)
         return;
     }
 
-    // 部品の外側に枠を描く（上・下・左・右）
+    // UIElement の外側に枠を描く（上・下・左・右）
     const UIRect& r = g_selected->GetRect();
     const float   t = kSelectionWidth;
     UIRenderer::DrawRect(UIRect{ r.x - t,   r.y - t,    r.w + t * 2.0f, t }, kSelectionColor);
@@ -362,7 +362,7 @@ void UIDebugEditor::DrawPanel()
             ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "Debug only: changes are not saved to the file.");
         }
 
-        // 親を選ぶ（一番上の部品は選ばない）・選択を外す
+        // 親を選ぶ（一番上の UIElement は選ばない）・選択を外す
         UIElement* parent = g_selected->GetParent();
         if (parent != nullptr && g_canvas != nullptr && parent != &g_canvas->GetRoot())
         {
@@ -385,10 +385,10 @@ void UIDebugEditor::DrawPanel()
             changed |= DrawTextSection(*g_selected);
             if (changed)
             {
-                UIOverrides::OnElementEdited(*g_selected);   // 同じ名前の部品（ほかのウィンドウの簡易設定 UI など）へ写す
+                UIOverrides::OnElementEdited(*g_selected);   // 同じ名前の UIElement（ほかのウィンドウの簡易設定 UI など）へ写す
             }
 
-            // ボタンを選んでいるときは、そのボタンの文字の部品の欄も出す（文字の上で Alt+クリックしなくても編集できるように）
+            // ボタンを選んでいるときは、そのボタンの文字の UIElement の欄も出す（文字の上で Alt+クリックしなくても編集できるように）
             if (const UIButton* button = dynamic_cast<const UIButton*>(g_selected); button != nullptr && button->GetLabel() != nullptr)
             {
                 UIText& label = *button->GetLabel();

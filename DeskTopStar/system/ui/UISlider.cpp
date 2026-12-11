@@ -3,8 +3,8 @@
 
 namespace
 {
-    constexpr float kTrackHeightRatio = 0.35f;   ///< 溝の太さ（部品の高さに対する割合）
-    constexpr float kKnobHoverScale   = 1.0f;    ///< つまみの大きさ（部品の高さに対する割合）
+    constexpr float kTrackHeightRatio = 0.35f;   ///< 溝の太さ（UIElement の高さに対する割合）
+    constexpr float kKnobHoverScale   = 1.0f;    ///< つまみの大きさ（UIElement の高さに対する割合）
     constexpr float kKnobIdleScale    = 0.85f;   ///< カーソルが乗っていないときのつまみの大きさ
 }
 
@@ -36,7 +36,7 @@ void UISlider::SetColors(const Color& track, const Color& fill, const Color& kno
 
 void UISlider::GetKnobRange(float& left, float& right) const
 {
-    // つまみが部品の外へはみ出さないよう、両端はつまみの半径ぶん内側
+    // つまみが UIElement の外へはみ出さないよう、両端はつまみの半径ぶん内側
     const UIRect& rect = GetRect();
     const float radius = rect.h * 0.5f;
     left  = rect.x + radius;

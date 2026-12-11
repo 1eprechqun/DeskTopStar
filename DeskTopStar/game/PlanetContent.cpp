@@ -11,23 +11,25 @@ namespace
 {
     constexpr float kDegToRad = 3.14159265358979f / 180.0f;
 
-    /// 見た目の調整値（Debug の「Planet View」で変える。実行中だけ持つ）
+    /// 見た目の値。Debug の「Planet View」で変える（実行中だけ持ち、ファイルには保存しない）。
     struct PlanetView
     {
         Vector3 cameraPosition { 31.0f, 3.0f, -377.0f };
         float   planetRadius   = 100.0f;
-        float   axisTilt       = -54.5f;   // 自転の軸の傾き（度）
-        float   spinSpeed      = 6.0f;     // 自転の速さ（度/秒）
-        float   orbitSpeed     = -6.0f;    // 公転の速さ（恒星の向きが回る速さ。度/秒）
-        float   sunElevation   = -19.0f;   // 恒星の高さ（度）
+        float   axisTilt       = -54.5f;   // 自転の軸の傾き [deg]（Z 軸まわり）。
+        float   spinSpeed      = 6.0f;     // 自転の角速度 [deg/s]。
+        float   orbitSpeed     = -6.0f;    // 公転の角速度 [deg/s]。恒星の方位を回して表す。
+        float   sunElevation   = -19.0f;   // 恒星の仰角 [deg]。
         float   lightIntensity = 1.5f;
         float   ambient        = 0.10f;
     };
 
     PlanetView g_view;
-    float      g_spinAngle  = 0.0f;    // 自転の角度（度）。画面を切り替えても続きから回る
-    float      g_orbitAngle = 60.0f;   // 公転の角度（恒星の方位。度）
+    // 角度は .cpp のグローバル変数に持ち、画面を切り替えても続きから回るようにする。
+    float      g_spinAngle  = 0.0f;    // [deg]
+    float      g_orbitAngle = 60.0f;   // 恒星の方位 [deg]。
 
+    /// 0〜360 の範囲に収める。
     float WrapDegrees(float degrees)
     {
         degrees = std::fmod(degrees, 360.0f);
@@ -60,6 +62,7 @@ void PlanetContent::OnResume()
 
 void PlanetContent::Update(uint64_t deltaTime)
 {
+    // deltaTime は [us]。1 フレームが長くかかったときに角度が飛ばないよう、0.1 秒までに抑える。
     const float seconds = (std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f);
     g_spinAngle  = WrapDegrees(g_spinAngle + g_view.spinSpeed * seconds);
     g_orbitAngle = WrapDegrees(g_orbitAngle + g_view.orbitSpeed * seconds);
@@ -72,12 +75,12 @@ void PlanetContent::Draw(uint64_t /*deltaTime*/)
     m_Camera.SetUP(Vector3(0.0f, 1.0f, 0.0f));
     m_Camera.Draw();
 
-    // 公転：恒星の向きを星のまわりで回す（星は中央から動かさない）
+    // 公転は Planet を動かさず、恒星の方位を回して表す。
     GameRender::ApplySunLight(g_orbitAngle * kDegToRad, g_view.sunElevation * kDegToRad,
                               g_view.lightIntensity, g_view.ambient);
 
-    // 自転：傾けた軸のまわりで回す
-    Renderer::DisableCulling(false);   // 名前と逆で false が CULL_NONE（裏面も描く）
+    // 自転：S × Ry(自転) × Rz(軸の傾き)。
+    Renderer::DisableCulling(false);   // 名前と逆で、false が D3D11_CULL_NONE（裏面も描く）。
     const Matrix4x4 world =
         Matrix4x4::CreateScale(g_view.planetRadius) *
         Matrix4x4::CreateRotationY(g_spinAngle * kDegToRad) *

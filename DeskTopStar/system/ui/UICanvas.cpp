@@ -3,7 +3,7 @@
 
 UICanvas::UICanvas()
 {
-    // 一番上の部品はクライアント領域と同じ大きさ。部品のない所のクリックは UI の外（ドラッグ・下へ通す）へ渡す
+    // 一番上の UIElement はクライアント領域と同じ大きさ。UIElement のない所のクリックは UI の外（ドラッグ・下へ通す）へ渡す
     m_Root.SetFillParent(true);
     m_Root.SetHitTestable(false);
     m_Root.SetLayoutEditable(false);   // ウィンドウ全体なので、位置・大きさは調整しない
@@ -14,7 +14,7 @@ void UICanvas::Update(float cursorX, float cursorY, bool cursorInside, float wid
     // 配置は 100% のときの大きさで計算する（描くときに拡大率を掛ける）
     m_Root.UpdateLayout(UIRect{ 0.0f, 0.0f, ToCanvas(width), ToCanvas(height) });
 
-    // 部品が増えた・動いた・表示が変わったときのために、毎フレームも決め直す
+    // UIElement が増えた・動いた・表示が変わったときのために、毎フレームも決め直す
     // （クリックを下へ通している間はマウスのメッセージが届かないので、これがないとカーソルが乗ったことが分からない）
     RefreshHover(ToCanvas(cursorX), ToCanvas(cursorY), cursorInside);
 }
@@ -24,7 +24,7 @@ void UICanvas::Draw()
     UIRenderer::Begin(m_Scale);
     m_Root.Draw();
 #if USE_DEBUG_UI
-    UIDebugEditor::DrawSelection(*this);   // Debug：選択中の部品の枠（一番手前に描く）
+    UIDebugEditor::DrawSelection(*this);   // Debug：選択中の UIElement の枠（一番手前に描く）
 #endif
     UIRenderer::End();
 }
@@ -39,7 +39,7 @@ bool UICanvas::OnMouseDown(float x, float y)
         return false;   // UI の外：ウィンドウのドラッグなどへ
     }
 
-    // 無効な部品は反応しないが、クリックは受け止める
+    // 無効な UIElement は反応しないが、クリックは受け止める
     if (hit->IsEffectivelyEnabled())
     {
         m_Captured = hit;
@@ -70,7 +70,7 @@ void UICanvas::OnMouseUp(float x, float y)
     x = ToCanvas(x);
     y = ToCanvas(y);
 
-    // 先に押している状態を解いてから知らせる（知らせた先で部品の表示が変わっても困らないように）
+    // 先に押している状態を解いてから知らせる（知らせた先で UIElement の表示が変わっても困らないように）
     UIElement* element = m_Captured;
     m_Captured = nullptr;
     element->m_Pressed = false;
@@ -91,7 +91,7 @@ void UICanvas::CancelCapture()
     UIElement* element = m_Captured;
     m_Captured = nullptr;
     element->m_Pressed = false;
-    element->OnCaptureCancelled();   // 部品ごとの中断の扱い（初期設定は外で離したことにする）
+    element->OnCaptureCancelled();   // UIElement ごとの中断の扱い（初期設定は外で離したことにする）
     SetHovered(nullptr);
 }
 
@@ -123,13 +123,13 @@ void UICanvas::RefreshHover(float x, float y, bool inside)
 {
     UIElement* target = inside ? m_Root.HitTest(x, y) : nullptr;
 
-    // 無効な部品にはカーソルが乗った扱いをしない
+    // 無効な UIElement にはカーソルが乗った扱いをしない
     if (target != nullptr && !target->IsEffectivelyEnabled())
     {
         target = nullptr;
     }
 
-    // 押している間は、押した部品だけが「乗っている」になれる（ほかのボタンが光らないように）
+    // 押している間は、押した UIElement だけが「乗っている」になれる（ほかのボタンが光らないように）
     if (m_Captured != nullptr)
     {
         const bool onCaptured = m_Captured->IsVisible() && m_Captured->GetRect().Contains(x, y);

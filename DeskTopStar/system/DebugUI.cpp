@@ -61,7 +61,7 @@ namespace
         {
             if (!window->Active || (window->Flags & kSkipFlags) != 0)
             {
-                continue;   // 今は出していないパネル・パネルの中の部品・ドッキングの土台
+                continue;   // 今は出していないパネル・パネルの中のウィジェット・ドッキングの土台
             }
 
             if (window->DockIsActive)

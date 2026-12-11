@@ -5,7 +5,7 @@
 #include <functional>
 #include <string>
 
-class UICanvas;   // 自前 UI（system/ui/UICanvas.h）
+class UICanvas;   // system/ui/UICanvas.h
 
 /**
  * @brief 全体の表示モードです。
@@ -137,9 +137,9 @@ public:
     using CloseHandler = std::function<void()>;
     void SetOnCloseRequested(CloseHandler handler) { m_OnCloseRequested = std::move(handler); }
 
-    // ---- 自前 UI -----------------------------------------------------------------
-    /// マウスの入力を渡す自前 UI（nullptr で外す。UI を破棄する前に外すこと）。
-    /// UI の部品の上で押した左ボタンは UI へ渡し、ドラッグにはしない。UI の部品の上の右クリックは無視する
+    // ---- UICanvas -----------------------------------------------------------------
+    /// マウスの入力を渡す UICanvas（nullptr で外す。UI を破棄する前に外すこと）。
+    /// UIElement の上で押した左ボタンは UI へ渡し、ドラッグにはしない。UIElement の上の右クリックは無視する
     void SetUICanvas(UICanvas* canvas);
     UICanvas* GetUICanvas() const { return m_UICanvas; }
 
@@ -181,7 +181,7 @@ private:
     void ApplyState();
 
     /// 透明な部分にカーソルがあっても、クリックを受け取り続ける条件。
-    /// （このウィンドウがマウスをキャプチャ中・ボタンを押したまま・自前 UI の部品の上にある）
+    /// （このウィンドウがマウスをキャプチャ中・ボタンを押したまま・UIElement の上にある）
     bool ShouldKeepReceiving() const;
 
     /// 透明な部分に出てから、クリックを下に通すまでのフレーム数（縁でのちらつき防止）
@@ -201,7 +201,7 @@ private:
     void OnLButtonUp(int x, int y);
     void OnRButtonDown();
     void OnRButtonUp(int x, int y);
-    /// 自前 UI に渡していた左ボタンの操作を、クリックにせずにやめる（キャプチャを失ったときなど）
+    /// UICanvas に渡していた左ボタンの操作を、クリックにせずにやめる（キャプチャを失ったときなど）
     void CancelUICapture();
     /// Debug の UI Editor の操作（Alt+左ボタン）をやめる（キャプチャを失ったときなど）
     void CancelUIEdit();
@@ -240,8 +240,8 @@ private:
     DpiChangedHandler m_OnDpiChanged;                   // 表示スケールが変わったときの処理
     uint32_t    m_Dpi               = kBaseDpi;         // 今の DPI（生成時と WM_DPICHANGED で決める）
     CloseHandler m_OnCloseRequested;                    // 閉じる操作を受けたときの処理（ないときはすぐに破棄する）
-    UICanvas*   m_UICanvas          = nullptr;          // マウスの入力を渡す自前 UI（持ち主は外側）
-    bool        m_UICaptured        = false;            // 自前 UI の部品を左ボタンで押している最中か
+    UICanvas*   m_UICanvas          = nullptr;          // マウスの入力を渡す UICanvas（持ち主は外側）
+    bool        m_UICaptured        = false;            // UIElement を左ボタンで押している最中か
     bool        m_UIEditing         = false;            // Debug：UI Editor の操作（Alt+左ボタン）の最中か
     bool        m_IsMain   = false;
     bool        m_UseImGui = false;

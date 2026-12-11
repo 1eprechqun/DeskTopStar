@@ -187,7 +187,7 @@ void WindowSizeDebugPanel::Draw(CWindow* window)
     if (ImGui::Button("Revert"))
     {
         DeveloperSettings::Revert();
-        WindowManager::ApplySize(*window);   // 表示中の中身が大きさを決める場合（本設定画面など）も考える
+        WindowManager::ApplySize(*window);   // 表示中の IWindowContent が大きさを決める場合（本設定画面など）も考える
     }
     ImGui::TextUnformatted(DeveloperSettings::GetLastMessage().c_str());
 

@@ -295,7 +295,7 @@ bool DeveloperSettings::Save()
         root = nlohmann::json::object();
     }
 
-    // 保存しない印の付いた種類・部品（Debug でだけ使うもの）は書かない
+    // 保存しない印の付いた種類・UIElement（Debug でだけ使うもの）は書かない
     int skipped = 0;
 
     nlohmann::json types = nlohmann::json::object();

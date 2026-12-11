@@ -12,6 +12,7 @@
 #include <vector>
 #include "AudioEngine.h"
 
+// プロジェクトのリンク設定を変えずに済むよう、ここでライブラリを指定する。
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 
@@ -19,13 +20,12 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-    constexpr std::size_t kBufferCount   = 3;       // 先に積んでおくバッファの数
-    constexpr DWORD       kBufferDivisor = 4;       // 1 つのバッファの長さ（1 秒の 1/4）
-    constexpr DWORD       kWaitMs        = 100;     // バッファが鳴り終わるのを待つ最長の時間
-    constexpr DWORD       kFadeWaitMs    = 10;      // フェードアウト中に音量を変える間隔
+    constexpr std::size_t kBufferCount   = 3;       // 先にキューへ積んでおくバッファの数。
+    constexpr DWORD       kBufferDivisor = 4;       // バッファ長 = 1 秒 / kBufferDivisor（0.25 秒）。
+    constexpr DWORD       kWaitMs        = 100;     // イベントを待つ最長の時間。イベントを取りこぼしても止まらないようにするため。
+    constexpr DWORD       kFadeWaitMs    = 10;      // フェード中に音量を更新する間隔。
     constexpr DWORD       kAudioStream   = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
 
-    /// 失敗の理由を Visual Studio の出力に出す
     void LogFailure(const char* what, HRESULT hr)
     {
         char message[160];
@@ -33,7 +33,7 @@ namespace
         OutputDebugStringA(message);
     }
 
-    /// バッファが 1 つ鳴り終わったら、読み込み用のスレッドを起こす
+    /// OnBufferEnd でデコード用のスレッドを起こすだけのコールバック（XAudio2 のスレッドから呼ばれるので、重い処理はしない）。
     class VoiceCallback : public IXAudio2VoiceCallback
     {
     public:
@@ -52,7 +52,7 @@ namespace
         HANDLE m_WakeEvent;
     };
 
-    /// 作業フォルダからの相対パスを、絶対パスにする（Media Foundation に渡すため）
+    /// 相対パスを絶対パスにする。スレッドを起動する前に、呼んだ側で変換しておく。
     std::wstring ToFullPath(const std::wstring& path)
     {
         const DWORD length = GetFullPathNameW(path.c_str(), 0, nullptr, nullptr);
@@ -85,7 +85,7 @@ bool StreamingSound::Play(const std::wstring& path, bool loop)
         return false;
     }
 
-    m_WakeEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);   // 自動で戻るイベント
+    m_WakeEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);   // 自動リセット。
     if (m_WakeEvent == nullptr)
     {
         return false;
@@ -139,7 +139,7 @@ void StreamingSound::SetVolume(float volume)
 
 void StreamingSound::ThreadMain(std::wstring path, bool loop)
 {
-    // Media Foundation の読み込みは、このスレッドで使う（MTA で初期化する）
+    // IMFSourceReader はこのスレッドで作って使うので、このスレッドで COM（MTA）を初期化する。
     const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
     Stream(path, loop);
@@ -159,7 +159,7 @@ void StreamingSound::Stream(const std::wstring& path, bool loop)
         return;
     }
 
-    // ---- ファイルを開き、16bit PCM で読み出すようにする ----
+    // ---- ファイルを開き、16bit PCM で読み出すように設定する ----
     ComPtr<IMFSourceReader> reader;
     HRESULT hr = MFCreateSourceReaderFromURL(path.c_str(), nullptr, reader.GetAddressOf());
     if (FAILED(hr))
@@ -198,11 +198,12 @@ void StreamingSound::Stream(const std::wstring& path, bool loop)
         return;
     }
 
-    // 1 つのバッファの大きさ（1 秒の 1/4。サンプルの境目にそろえる）
+    // バッファの大きさを、サンプルの区切り（nBlockAlign）にそろえる。
     const DWORD blockAlign  = (std::max)(static_cast<DWORD>(format->nBlockAlign), 1ul);
     const DWORD bufferBytes = (std::max)(format->nAvgBytesPerSec / kBufferDivisor / blockAlign, 1ul) * blockAlign;
 
     // ---- ソースボイスを作る ----
+    //   callback はローカル変数だが、DestroyVoice（この関数の最後）まで残っているので問題ない。
     VoiceCallback        callback(m_WakeEvent);
     IXAudio2SourceVoice* voice = nullptr;
     hr = xaudio->CreateSourceVoice(&voice, format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &callback);
@@ -215,17 +216,17 @@ void StreamingSound::Stream(const std::wstring& path, bool loop)
     voice->SetVolume(m_Volume.load());
     voice->Start(0);
 
-    // ---- 止めるまで、バッファを読んでは積む ----
+    // ---- デコードしてバッファを積むループ ----
     std::array<std::vector<BYTE>, kBufferCount> buffers;
-    std::size_t next       = 0;       // 次に使うバッファ（積んだ順に使い回す。積める数が空けば一番古いものは鳴り終わっている）
-    bool        endOfData  = false;   // もう読むものがない（ループしないで最後まで読んだ・読み込みに失敗した）
+    std::size_t next       = 0;       // 次に使うバッファの番号。積んでいる数が kBufferCount より少なければ、一番古いバッファは鳴り終わっているので使い回せる。
+    bool        endOfData  = false;   // ループしないで最後まで読んだか、デコードに失敗した。
     bool        fading     = false;
     float       fadeLength = 0.0f;
     auto        fadeStart  = std::chrono::steady_clock::now();
 
     while (!m_StopRequest.load())
     {
-        // フェードアウト：頼まれた時刻からの経過で音量を下げ、0 になったら止める
+        // フェードアウト：指示された時刻からの経過時間で音量を直線的に下げ、0 になったらループを抜ける。
         float gain = 1.0f;
         if (!fading && m_FadeSeconds.load() >= 0.0f)
         {
@@ -249,10 +250,10 @@ void StreamingSound::Stream(const std::wstring& path, bool loop)
 
         if (!endOfData && state.BuffersQueued < kBufferCount)
         {
-            // 次のバッファを、1 つ分の大きさになるまで読む
+            // バッファ 1 つ分（bufferBytes）になるまでデータを読み足す。
             std::vector<BYTE>& buffer = buffers[next];
             buffer.clear();
-            bool readSinceSeek = false;   // 頭に戻ってから読めたか（中身のないファイルで回り続けないように）
+            bool readSinceSeek = false;   // シークした後にデータを読めたか。中身のないファイルでシークを繰り返して止まらなくなるのを防ぐ。
             bool seeked        = false;
             while (buffer.size() < bufferBytes)
             {
@@ -272,7 +273,7 @@ void StreamingSound::Stream(const std::wstring& path, bool loop)
                         endOfData = true;
                         break;
                     }
-                    // 頭に戻る
+                    // ループ：先頭へシークする（位置の単位は 100ns）。
                     PROPVARIANT position;
                     PropVariantInit(&position);
                     position.vt             = VT_I8;
@@ -321,20 +322,21 @@ void StreamingSound::Stream(const std::wstring& path, bool loop)
                 }
                 next = (next + 1) % kBufferCount;
             }
-            continue;   // まだ積めるなら続けて読む
+            continue;   // まだ積めるなら、待たずに次を積む。
         }
 
-        // ループしないで最後まで鳴り終わった
+        // ループしないとき：最後のバッファまで鳴り終わった。
         if (endOfData && state.BuffersQueued == 0)
         {
             break;
         }
 
-        // バッファが鳴り終わる（または止めてほしいと言われる）まで待つ
+        // バッファが鳴り終わるか、止める指示が来るまで待つ。フェード中は音量を更新するため短い間隔で起きる。
         WaitForSingleObject(m_WakeEvent, fading ? kFadeWaitMs : kWaitMs);
     }
 
-    // ---- 片付け（DestroyVoice は、ボイスがバッファを使い終わるまで待つ）----
+    // ---- 後始末 ----
+    //   DestroyVoice はボイスがバッファを使い終わるまで待つので、この後に buffers が解放されても大丈夫。
     voice->Stop(0);
     voice->FlushSourceBuffers();
     voice->DestroyVoice();

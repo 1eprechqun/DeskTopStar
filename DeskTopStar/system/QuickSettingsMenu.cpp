@@ -17,8 +17,8 @@
 namespace
 {
     // ---- 見た目の大きさ ----
-    constexpr float kMargin      = 8.0f;   // パネルの縁と部品の間
-    constexpr float kSpacing     = 8.0f;   // 部品どうしの間
+    constexpr float kMargin      = 8.0f;   // パネルの縁と UIElement の間
+    constexpr float kSpacing     = 8.0f;   // UIElement どうしの間
     constexpr float kButton      = UIStyle::kButtonSize;
     constexpr float kSliderH     = 20.0f;
     constexpr int   kButtonCount = 3;
@@ -32,7 +32,7 @@ namespace
     constexpr const char* kCloseIcon = "assets/texture/Close.png";
     constexpr const char* kModeIcon  = "assets/texture/Option.png";   // 全体モードの切り替え（専用の画像ができるまでの仮）
 
-    // ウィンドウ 1 枚ぶんの簡易設定 UI の部品（持ち主はそのウィンドウの UICanvas）
+    // ウィンドウ 1 枚ぶんの簡易設定 UI の UIElement（持ち主はそのウィンドウの UICanvas）
     struct MenuParts
     {
         UIPanel*        panel = nullptr;
@@ -42,12 +42,12 @@ namespace
         UISlider*       size  = nullptr;   // 大きさ（0〜100%）
     };
 
-    std::map<WindowId, MenuParts> g_menus;                       // ウィンドウの番号 → 部品
+    std::map<WindowId, MenuParts> g_menus;                       // ウィンドウの番号 → UIElement
     WindowId                      g_openId = kInvalidWindowId;  // 開いているウィンドウの番号
     POINT                         g_clickPos{};                 // 右クリックした位置（クライアント座標）
     bool                          g_prevDown[3] = {};           // 前のフレームでマウスのボタンを押していたか（左・右・中）
 
-    // 部品（ウィンドウが閉じられていれば、部品は自前 UI と一緒に破棄されているので nullptr）
+    // UIElement（ウィンドウが閉じられていれば、UIElement は UICanvas と一緒に破棄されているので nullptr）
     MenuParts* FindMenu(WindowId id)
     {
         if (WindowManager::GetWindowById(id) == nullptr)
@@ -62,7 +62,7 @@ namespace
     // パネルを置く：右クリックした位置の右下。はみ出すなら左・上に回し、クライアント領域の中に収める
     void PlacePanel(const CWindow& window, UIPanel& panel)
     {
-        // 部品の座標は表示スケール 100% のときの値なので、実際のピクセルの値を拡大率で割って合わせる
+        // UIElement の座標は表示スケール 100% のときの値なので、実際のピクセルの値を拡大率で割って合わせる
         const float scale   = window.GetScale();
         const float clientW = static_cast<float>(window.GetWidth())  / scale;
         const float clientH = static_cast<float>(window.GetHeight()) / scale;
@@ -102,7 +102,7 @@ namespace
         GetCursorPos(&cursor);
         ScreenToClient(window.GetHWnd(), &cursor);
         const UIRect rect{ panel.GetOffsetX(), panel.GetOffsetY(), panel.GetWidth(), panel.GetHeight() };
-        const float  scale = window.GetScale();   // 部品の座標（100% のときの値）に直す
+        const float  scale = window.GetScale();   // UIElement の座標（100% のときの値）に直す
         return rect.Contains(static_cast<float>(cursor.x) / scale, static_cast<float>(cursor.y) / scale);
     }
 }
@@ -127,7 +127,7 @@ void QuickSettingsMenu::Build(CWindow& window, UICanvas& canvas)
 
     const auto buttonX = [](int index) { return kMargin + (kButton + kSpacing) * static_cast<float>(index); };
 
-    // ピン（部品の処理は、番号からウィンドウを引き直す。閉じられた後に呼ばれても安全なように）
+    // ピン（UIElement の処理は、番号からウィンドウを引き直す。閉じられた後に呼ばれても安全なように）
     parts.pin = parts.panel->AddChild<UIToggleButton>();
     parts.pin->SetName("QuickPin");
     parts.pin->SetOffset(buttonX(0), kMargin);
@@ -213,7 +213,7 @@ bool QuickSettingsMenu::IsOpen()
 
 void QuickSettingsMenu::Update()
 {
-    // 閉じられたウィンドウの部品を忘れる
+    // 閉じられたウィンドウの UIElement を忘れる
     for (auto it = g_menus.begin(); it != g_menus.end();)
     {
         it = (WindowManager::GetWindowById(it->first) == nullptr) ? g_menus.erase(it) : std::next(it);

@@ -15,8 +15,8 @@
 //    ・戻るときは元の幅と位置に戻す（画面を開いている間に大きさを変えたときは、元の上端・横の中心を基準にする）
 //  縦横比は Debug の「Window Debug」から変えられ、開発者用の設定ファイルに保存する。
 //
-//  仕組み：画面の部品はメインウィンドウの自前 UI に隠した状態で作っておき、
-//  画面を開くとき、中身（IWindowContent）をメインウィンドウに重ねて載せ、部品を表示する
+//  仕組み：画面の UIElement はメインウィンドウの UICanvas に隠した状態で作っておき、
+//  画面を開くとき、IWindowContent をメインウィンドウに重ねて載せ、UIElement を表示する
 //  （モデルの表示は下で止まり、閉じると続きから動く）。
 //==============================================================================
 
@@ -30,7 +30,7 @@ namespace SettingsScreen
     constexpr float kMinAspect     = 0.25f;
     constexpr float kMaxAspect     = 4.0f;
 
-    /// メインウィンドウの自前 UI に画面の部品を作っておく（隠した状態。右上のボタンより先に作ること）
+    /// メインウィンドウの UICanvas に画面の UIElement を作っておく（隠した状態。右上のボタンより先に作ること）
     void Build(CWindow& mainWindow, UICanvas& canvas);
 
     /// 開く（メインウィンドウの表示を本設定画面に切り替える。実際に切り替わるのは次の更新の頭）
@@ -47,6 +47,6 @@ namespace SettingsScreen
     /// 縦横比を変える（範囲に収める）。開いていれば、すぐに幅を合わせ直す
     void SetAspect(float aspect);
 
-    /// 覚えている部品をすべて忘れる（自前 UI を破棄する前に呼ぶ）
+    /// 覚えている UIElement をすべて忘れる（UICanvas を破棄する前に呼ぶ）
     void Clear();
 }

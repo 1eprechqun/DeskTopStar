@@ -10,7 +10,7 @@
 
 namespace
 {
-    std::unordered_map<std::string, std::shared_ptr<CachedModel>> g_models;   // パス → 読み込んだモデル
+    std::unordered_map<std::string, std::shared_ptr<CachedModel>> g_models;   // パス → 読み込んだモデル。
 }
 
 CachedModel::CachedModel() = default;
@@ -42,7 +42,7 @@ std::shared_ptr<const CachedModel> ModelCache::Get(const std::string& path, std:
         return nullptr;
     }
 
-    // 頂点の範囲（中心と一番長い辺）を測っておく
+    // AABB を読み込んだときに 1 回だけ求めておく（GetFitMatrix のたびに頂点を調べないため）。
     const std::vector<VERTEX_3D>& vertices = model->mesh->GetVertices();
     if (!vertices.empty())
     {

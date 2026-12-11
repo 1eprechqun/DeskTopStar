@@ -172,8 +172,8 @@ void UIRenderer::Begin(float scale)
     // 画面のピクセルと同じ単位の 2D の行列（左上が原点）
     Renderer::SetWorldViewProjection2D();
 
-    // UI は描いた順に重ねたいので深度を使わない。板の縁は半透明なので半透明合成。
-    // 四角形の向きを気にしなくて済むように、裏面も描く
+    // UI は描いた順に重ねたいので深度テストを切る。板の縁は半透明なのでアルファブレンドにする。
+    // 四角形の頂点の並び（表か裏か）を気にしなくて済むように、カリングを切る
     Renderer::SetDepthEnable(false);
     Renderer::SetBlendState(BS_ALPHABLEND);
     Renderer::DisableCulling(false);
@@ -191,7 +191,7 @@ float UIRenderer::GetScale()
 
 void UIRenderer::End()
 {
-    // Renderer::Init で設定した状態（深度あり・半透明合成・裏面は描かない）へ戻す
+    // Renderer::Init で設定した状態（深度テスト ON・アルファブレンド・背面カリング）へ戻す
     Renderer::SetDepthEnable(true);
     Renderer::SetBlendState(BS_ALPHABLEND);
     Renderer::DisableCulling(true);
@@ -352,7 +352,7 @@ void UIRenderer::DrawQuad(const UIRect& rect, const UIRect& uv, const Color& col
         g_resources->currentUV = uv;
     }
 
-    // 部品の座標（100% のときの値）に拡大率を掛け、四辺を整数のピクセルにそろえる
+    // UIElement の座標（100% のときの値）に拡大率を掛け、四辺を整数のピクセルにそろえる
     //   （画像の画素と画面の画素がずれるとにじむため。隣り合う四角形は同じ辺の値から丸めるので隙間はできない）
     const float left   = std::round(rect.x        * g_scale);
     const float top    = std::round(rect.y        * g_scale);

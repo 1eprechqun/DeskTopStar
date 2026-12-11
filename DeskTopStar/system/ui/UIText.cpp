@@ -173,7 +173,7 @@ void UIText::OnDraw()
         return;
     }
 
-    // 部品の四角形の中で、揃え方に合わせて置く（縦は中央）。
+    // UIElement の四角形の中で、揃え方に合わせて置く（縦は中央）。
     // 画像の画素と画面の画素がずれるとにじむので、整数のピクセルに合わせる
     // 左右の余白を除いた内側で揃え方を計算する
     const UIRect& outer = GetRect();
@@ -191,7 +191,7 @@ void UIText::OnDraw()
     const float y = rect.CenterY() - m_TextH * 0.5f;
 
     // 画像は実際のピクセルの大きさで作ってあるので、位置を実際のピクセルで整数にそろえてから、
-    // 部品の座標（100% のときの値）に戻して渡す（UIRenderer がもう一度拡大率を掛けて同じピクセルに描く）
+    // UIElement の座標（100% のときの値）に戻して渡す（UIRenderer がもう一度拡大率を掛けて同じピクセルに描く）
     const float scale = m_BuiltScale;
     const float px    = std::round(x * scale) - kPadding;
     const float py    = std::round(y * scale) - kPadding;
@@ -353,6 +353,6 @@ void UIText::RebuildIfDirty()
 
     m_ImageW = static_cast<float>(imageW);
     m_ImageH = static_cast<float>(imageH);
-    m_TextW  = textW / m_BuiltScale;   // 揃え方の計算は部品の座標（100% のときの値）で行う
+    m_TextW  = textW / m_BuiltScale;   // 揃え方の計算は UIElement の座標（100% のときの値）で行う
     m_TextH  = textH / m_BuiltScale;
 }

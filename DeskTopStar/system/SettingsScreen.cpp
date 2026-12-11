@@ -21,7 +21,7 @@
 namespace
 {
     // ---- 見た目の大きさ（クライアント座標。左上から置く）----
-    constexpr float kPadding     = 16.0f;                 // 画面の縁と部品の間
+    constexpr float kPadding     = 16.0f;                 // 画面の縁と UIElement の間
     constexpr float kTitleY      = 12.0f;
     constexpr float kTitleH      = 36.0f;
     constexpr float kTitleFont   = 22.0f;
@@ -47,7 +47,7 @@ namespace
     constexpr const char* kPinIcon  = "assets/texture/WindowLock.png";
     constexpr const char* kLockIcon = "assets/texture/PosLock.png";
 
-    // 画面の部品（持ち主はメインウィンドウの UICanvas）
+    // 画面の UIElement（持ち主はメインウィンドウの UICanvas）
     struct ScreenParts
     {
         UIPanel*        panel        = nullptr;
@@ -64,7 +64,7 @@ namespace
     WindowId        g_mainId  = kInvalidWindowId;   // メインウィンドウの番号
     float           g_aspect  = SettingsScreen::kDefaultAspect;
     bool            g_open    = false;              // 開いている（開くのを予約した時点で true）
-    IWindowContent* g_content = nullptr;            // 載っている本設定画面の中身（載る前・外した後は nullptr）
+    IWindowContent* g_content = nullptr;            // 載っている本設定画面の IWindowContent（載る前・外した後は nullptr）
 
     RECT     g_savedRect{};    // 開く前のウィンドウの位置と大きさ（スクリーン座標）
 
@@ -142,7 +142,7 @@ namespace
         window.SetClientRect(x, g_savedRect.top, width, height);
     }
 
-    /// 部品の見た目を、今の設定に合わせる
+    /// UIElement の見た目を、今の設定に合わせる
     void SyncParts(const CWindow& window)
     {
         if (g_parts.panel == nullptr)
@@ -167,8 +167,8 @@ namespace
     }
 
     /**
-     * @brief 本設定画面の中身です（メインウィンドウのモデルの表示の上に重ねて載せる）。
-     * @details 描くものは自前 UI の部品だけなので、Draw では何もしない。
+     * @brief 本設定画面の IWindowContent です（メインウィンドウのモデルの表示の上に重ねて載せる）。
+     * @details 描くものは UIElement だけなので、Draw では何もしない。
      */
     class SettingsContent : public IWindowContent
     {
@@ -194,7 +194,7 @@ namespace
             g_content = nullptr;
             g_open    = false;
 
-            // 部品を忘れた後（終了処理の途中）は、部品も大きさも触らない
+            // UIElement を忘れた後（終了処理の途中）は、UIElement も大きさも触らない
             if (g_parts.panel != nullptr)
             {
                 g_parts.panel->SetVisible(false);
@@ -304,7 +304,7 @@ void SettingsScreen::Build(CWindow& mainWindow, UICanvas& canvas)
     g_parts.mode->SetOnChanged([](bool on) { WindowActions::SetTopmostMode(on); });
     g_parts.modeState = AddState(panel, "SettingsModeState", 0);
 
-    // ピン（部品の処理は、番号からウィンドウを引き直す）
+    // ピン（UIElement の処理は、番号からウィンドウを引き直す）
     AddLabel(panel, "SettingsPinLabel", 1, u8"ピン止め");
     g_parts.pin = AddToggle(panel, "SettingsPin", 1, kPinIcon);
     g_parts.pin->SetOnChanged([](bool on) { WindowActions::SetPinned(g_mainId, on); });
@@ -376,7 +376,7 @@ void SettingsScreen::Close()
     {
         return;
     }
-    // 載せる前（予約中）か、一番上に載っているときだけ外す（ほかの中身が上に載っていたら、それを外さないように）
+    // 載せる前（予約中）か、一番上に載っているときだけ外す（ほかの IWindowContent が上に載っていたら、それを外さないように）
     if (g_content == nullptr || WindowManager::GetContent(window) == g_content)
     {
         WindowManager::PopContent(window);

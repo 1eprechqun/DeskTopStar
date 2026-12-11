@@ -17,7 +17,7 @@ class UICanvas;
 
 namespace QuickSettingsMenu
 {
-    /// ウィンドウの自前 UI に簡易設定 UI を作っておく（隠した状態。ウィンドウごとに 1 回）
+    /// ウィンドウの UICanvas に簡易設定 UI を作っておく（隠した状態。ウィンドウごとに 1 回）
     void Build(CWindow& window, UICanvas& canvas);
     /// 右クリックした位置（クライアント座標）の近くに開く（ほかのウィンドウで開いていれば閉じる）
     void Open(CWindow& window, int x, int y);
@@ -27,6 +27,6 @@ namespace QuickSettingsMenu
     bool IsOpen();
     /// 毎フレーム呼ぶ（WindowManager::Update の後）
     void Update();
-    /// 覚えている部品をすべて忘れる（自前 UI を破棄する前に呼ぶ）
+    /// 覚えている UIElement をすべて忘れる（UICanvas を破棄する前に呼ぶ）
     void Clear();
 }

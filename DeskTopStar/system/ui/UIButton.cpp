@@ -41,8 +41,8 @@ void UIButton::SetText(std::u8string_view textUtf8)
 
 void UIButton::OnCaptureDefaults()
 {
-    // 文字の部品の名前を「ボタンの名前.Text」にする（UI Editor の調整を保存するため）。
-    //   部品は親から順に調べられるので、子の文字の部品の値を入れる前に名前が付く
+    // 文字の UIElement の名前を「ボタンの名前.Text」にする（UI Editor の調整を保存するため）。
+    //   UIElement は親から順に調べられるので、子の文字の UIElement の値を入れる前に名前が付く
     if (m_Label != nullptr && m_Label->GetName().empty() && !GetName().empty())
     {
         m_Label->SetName(GetName() + ".Text");
@@ -95,7 +95,7 @@ void UIButton::OnDraw()
                                  UIStyle::Multiply(iconColor, m_IconTint));
     }
 
-    // 文字（子の部品なので、この後に描かれる）。アイコンがあるときは、その幅を空けて残りの幅に置く。
+    // 文字（子の UIElement なので、この後に描かれる）。アイコンがあるときは、その幅を空けて残りの幅に置く。
     //   無効のときはアイコンと同じく薄くする
     if (m_Label != nullptr)
     {

@@ -10,9 +10,9 @@ namespace
 {
     UIOverrides::Table     g_table;
     std::vector<UICanvas*> g_canvases;
-    std::set<std::string>  g_unsavedNames;   // 開発者用の設定ファイルへ保存しない部品の名前
+    std::set<std::string>  g_unsavedNames;   // 開発者用の設定ファイルへ保存しない UIElement の名前
 
-    /// 保存しない印の付いた部品なら、名前を覚える
+    /// 保存しない印の付いた UIElement なら、名前を覚える
     void RememberUnsaved(const UIElement& element)
     {
         if (!element.GetName().empty() && !element.IsSavedToFile())
@@ -41,7 +41,7 @@ namespace
                SameValue(a.B(), b.B()) && SameValue(a.A(), b.A());
     }
 
-    /// 部品へ調整を入れる（書かれている項目だけ）
+    /// UIElement へ調整を入れる（書かれている項目だけ）
     void ApplyOverride(UIElement& element, const UIElementOverride& entry)
     {
         if (element.IsLayoutEditable())
@@ -91,7 +91,7 @@ namespace
         }
     }
 
-    /// from の調整できる値（配置・調整色・文字）を、to へ写す（同じ名前の部品をそろえるため）
+    /// from の調整できる値（配置・調整色・文字）を、to へ写す（同じ名前の UIElement をそろえるため）
     void CopyEditableValues(UIElement& from, UIElement& to)
     {
         if (from.IsLayoutEditable() && to.IsLayoutEditable())
@@ -145,7 +145,7 @@ namespace
         }
     }
 
-    /// 部品の今の値のうち、コードで決めた値と違う項目を集める
+    /// UIElement の今の値のうち、コードで決めた値と違う項目を集める
     UIElementOverride MakeOverride(UIElement& element)
     {
         UIElementOverride entry;
@@ -226,7 +226,7 @@ void UIOverrides::OnElementEdited(UIElement& source)
     const std::string& name = source.GetName();
     if (name.empty() || !source.HasDefaults())
     {
-        return;   // 名前のない部品は保存の対象外なので、ほかへも写さない
+        return;   // 名前のない UIElement は保存の対象外なので、ほかへも写さない
     }
 
     // 表を今の値にする（コードの値のままなら消す）
@@ -240,7 +240,7 @@ void UIOverrides::OnElementEdited(UIElement& source)
         g_table[name] = std::move(entry);
     }
 
-    // 同じ名前のほかの部品へ、同じ値を写す
+    // 同じ名前のほかの UIElement へ、同じ値を写す
     for (UICanvas* canvas : g_canvases)
     {
         canvas->GetRoot().VisitTree([&](UIElement& element)
@@ -255,9 +255,9 @@ void UIOverrides::OnElementEdited(UIElement& source)
 
 void UIOverrides::CollectFromCanvases()
 {
-    // 名前ごとに、コードの値から変わっている部品を探す。
-    //   同じ名前の部品が複数あるときは、1 つでも変わっていればその値を残す
-    //   （後から見た部品がコードの値のままでも、消さないように）
+    // 名前ごとに、コードの値から変わっている UIElement を探す。
+    //   同じ名前の UIElement が複数あるときは、1 つでも変わっていればその値を残す
+    //   （後から見た UIElement がコードの値のままでも、消さないように）
     std::map<std::string, UIElementOverride> changed;
     std::set<std::string>                    seen;
     for (UICanvas* canvas : g_canvases)
@@ -272,7 +272,7 @@ void UIOverrides::CollectFromCanvases()
             seen.insert(element.GetName());
             if (changed.count(element.GetName()) != 0)
             {
-                return;   // 同じ名前で、変わっている部品を見つけ済み
+                return;   // 同じ名前で、変わっている UIElement を見つけ済み
             }
             UIElementOverride entry = MakeOverride(element);
             if (!entry.IsEmpty())

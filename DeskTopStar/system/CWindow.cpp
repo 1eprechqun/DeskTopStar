@@ -382,9 +382,9 @@ bool CWindow::ShouldKeepReceiving() const
         }
     }
 
-    // カーソルが自前 UI の部品の上にあるときは受け取る。
+    // カーソルが UIElement の上にあるときは受け取る。
     //   画素の読み戻しは 1〜2 フレーム遅れるので、出たばかりのボタンに乗った直後でも
-    //   クリックが下のウィンドウへ抜けないようにする（部品の判定は形で行うので遅れない）
+    //   クリックが下のウィンドウへ抜けないようにする（UIElement の判定は形で行うので遅れない）
     if (m_UICanvas != nullptr)
     {
         POINT cursor{};
@@ -412,8 +412,8 @@ bool CWindow::ShouldKeepReceiving() const
 //   ・左ボタンを離す → キャプチャを解除
 //   ・描画部分で右クリック → 登録された処理を呼ぶ（簡易設定 UI を開く処理を登録する予定）
 //   ・Debug で ImGui のパネルを操作しているときは、どちらも行わない
-//   ・自前 UI の部品の上で左ボタンを押したときは UI へ渡す（ドラッグしない）。
-//     離すまでキャプチャして、UI へ動きと離したことを渡す。部品の上の右クリックは無視する
+//   ・UIElement の上で左ボタンを押したときは UI へ渡す（ドラッグしない）。
+//     離すまでキャプチャして、UI へ動きと離したことを渡す。UIElement の上の右クリックは無視する
 //------------------------------------------------------------------------------
 bool CWindow::IsImGuiUsingMouse() const
 {
@@ -479,27 +479,27 @@ void CWindow::OnLButtonDown(int x, int y)
         return;
     }
 
-    // 押されたことを知らせる（自前 UI の部品の上・Alt+左ボタンでも知らせる）
+    // 押されたことを知らせる（UIElement の上・Alt+左ボタンでも知らせる）
     if (m_OnMouseDown)
     {
         m_OnMouseDown();
     }
 
 #if USE_DEBUG_UI
-    // Debug：Alt+左ボタンで自前 UI の部品を選ぶ・ドラッグで動かす（UI Editor。押したことにはせず、ウィンドウのドラッグもしない）
+    // Debug：Alt+左ボタンで UIElement を選ぶ・ドラッグで動かす（UI Editor。押したことにはせず、ウィンドウのドラッグもしない）
     if (m_UICanvas != nullptr && (GetKeyState(VK_MENU) & 0x8000) != 0)
     {
         if (UIDebugEditor::BeginAltPress(*m_UICanvas, static_cast<float>(x), static_cast<float>(y)))
         {
             m_UIEditing = true;
-            SetCapture(m_hWnd);   // 部品の外やウィンドウの外へ動かしても、離すまで受け取る
+            SetCapture(m_hWnd);   // UIElement の外やウィンドウの外へ動かしても、離すまで受け取る
         }
         return;
     }
 #endif
 
-    // 自前 UI の部品の上なら UI へ渡す。
-    //   部品の判定は形で行う（画素の読み戻しを待たない）ので、出たばかりのボタンでもすぐに押せる
+    // UIElement の上なら UI へ渡す。
+    //   UIElement の判定は形で行う（画素の読み戻しを待たない）ので、出たばかりのボタンでもすぐに押せる
     if (m_UICanvas != nullptr && m_UICanvas->OnMouseDown(static_cast<float>(x), static_cast<float>(y)))
     {
         m_UICaptured = true;
@@ -528,7 +528,7 @@ void CWindow::OnLButtonDown(int x, int y)
 void CWindow::OnMouseMove(int x, int y)
 {
 #if USE_DEBUG_UI
-    // Debug：UI Editor で部品をドラッグしている
+    // Debug：UI Editor で UIElement をドラッグしている
     if (m_UIEditing)
     {
         UIDebugEditor::AltMove(static_cast<float>(x), static_cast<float>(y));
@@ -536,7 +536,7 @@ void CWindow::OnMouseMove(int x, int y)
     }
 #endif
 
-    // 自前 UI へカーソルの動きを渡す（押している部品があれば、その部品が動きを受け取る）
+    // UICanvas へカーソルの動きを渡す（押している UIElement があれば、その UIElement が動きを受け取る）
     if (m_UICanvas != nullptr)
     {
         m_UICanvas->OnMouseMove(static_cast<float>(x), static_cast<float>(y));
@@ -670,7 +670,7 @@ void CWindow::OnLButtonUp(int x, int y)
     }
 #endif
 
-    // 自前 UI の部品を押していたなら、UI へ離したことを渡す（部品の上で離せばクリック）
+    // UIElement を押していたなら、UI へ離したことを渡す（UIElement の上で離せばクリック）
     if (m_UICaptured)
     {
         m_UICaptured = false;   // 先に下ろす（ReleaseCapture で届く WM_CAPTURECHANGED で取り消さないように）
@@ -687,7 +687,7 @@ void CWindow::OnLButtonUp(int x, int y)
         return;
     }
 
-    // Pressed のまま離した場合は「クリック」。中身に渡す処理は必要になったときに追加する
+    // Pressed のまま離した場合は「クリック」。IWindowContent に渡す処理は必要になったときに追加する
     m_DragState = DragState::None;
     ReleaseCapture();
 }
@@ -713,7 +713,7 @@ void CWindow::OnRButtonUp(int x, int y)
         return;
     }
 
-    // 自前 UI の部品の上の右クリックは、簡易設定 UI を開かない
+    // UIElement の上の右クリックは、簡易設定 UI を開かない
     if (m_UICanvas != nullptr && m_UICanvas->HitTest(static_cast<float>(x), static_cast<float>(y)))
     {
         return;
@@ -894,7 +894,7 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
         break;
 
     case WM_CLOSE:
-        // 閉じる処理を任されていれば、すぐには破棄しない（WindowManager が中身・描画先と一緒に破棄する）
+        // 閉じる処理を任されていれば、すぐには破棄しない（WindowManager が IWindowContent・描画先と一緒に破棄する）
         if (m_OnCloseRequested)
         {
             m_OnCloseRequested();

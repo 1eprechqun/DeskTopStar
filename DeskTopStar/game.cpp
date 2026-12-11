@@ -26,7 +26,7 @@
 namespace
 {
 	// メインウィンドウの右上のボタン（設定・閉じる）のまとまり。
-	//   持ち主はメインウィンドウの自前 UI（UICanvas。WindowManager がウィンドウごとに持つ）
+	//   持ち主はメインウィンドウの UICanvas（WindowManager がウィンドウごとに持つ）
 	UIHoverGroup* g_mainButtons = nullptr;
 	// 右上の設定ボタン（タイトル画面の間は隠す）
 	UIButton*     g_settingsButton = nullptr;
@@ -75,7 +75,7 @@ namespace
 		});
 	}
 
-	// 「ステーションへ戻る」を押したとき：メインウィンドウの中身をステーションの画面にする
+	// 「ステーションへ戻る」を押したとき：メインウィンドウの IWindowContent をステーションの画面にする
 	void OnTitleStart()
 	{
 		GameNavigation::GoToStation();
@@ -131,7 +131,7 @@ void gameinit()
 	// デバッグUIの初期化
 	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
 
-	// 自前 UI の初期化（UI はウィンドウを生成したときに WindowManager が作っている。メインウィンドウの UI にボタンを作る）
+	// UIRenderer の初期化（UICanvas はウィンドウを生成したときに WindowManager が作っている。ここではメインウィンドウの UICanvas にボタンを作る）
 	if (!UIRenderer::Init())
 	{
 		throw std::runtime_error("Failed to initialize UI renderer.");
@@ -154,7 +154,7 @@ void gameinit()
 	BuildMainButtons(*mainCanvas);
 	WindowManager::SetHoverGroup(mainWindow, g_mainButtons);
 
-	// Debug 用の確認機能：ImGui のパネル・左上の確認用の部品・確認用のウィンドウの登録（Release では何もしない）
+	// Debug 用の確認機能：ImGui のパネル・左上の確認用の UIElement・確認用のウィンドウの登録（Release では何もしない）
 	GameDebug::Init(*mainCanvas, g_mainButtons);
 
 	// 描画部分の右クリックで、そのウィンドウの簡易設定 UI を開く（全ウィンドウの右クリックが WindowManager を通ってここへ届く）
@@ -177,7 +177,7 @@ void gameinit()
 		UIOverrides::Attach(canvas);
 	});
 
-	// メインウィンドウの中身：タイトル画面から始める（実際に載せるのは最初の更新の頭）
+	// メインウィンドウの IWindowContent：タイトル画面から始める（実際に載せるのは最初の更新の頭）
 	TitleScreen::Open();
 	UpdateMainButtons();
 
@@ -190,13 +190,13 @@ void gameupdate(uint64_t deltatime)
 
 	CInputManager::GetInstance().Update();
 
-	// 確認用の部品を、ウィンドウの実際の状態に合わせる（Debug のみ）
+	// 確認用の UIElement を、ウィンドウの実際の状態に合わせる（Debug のみ）
 	GameDebug::Update();
 
-	// 全ウィンドウの中身の更新（予約した中身の入れ替えもここで行う）
+	// 全ウィンドウの IWindowContent の更新（予約した IWindowContent の入れ替えもここで行う）
 	WindowManager::Update(deltatime);
 
-	// 右上のボタンの表示を、今の画面に合わせる（中身の入れ替えの後）
+	// 右上のボタンの表示を、今の画面に合わせる（IWindowContent の入れ替えの後）
 	UpdateMainButtons();
 
 	// ゲームで使うモデルを先に読み込む（タイトル画面を一度描いた後に 1 回だけ）
@@ -209,13 +209,13 @@ void gameupdate(uint64_t deltatime)
 void gamedraw(uint64_t deltatime) 
 {
 	// 全ウィンドウの描画
-	//   ウィンドウごとに：大きさ合わせ → 中身 → 自前 UI → デバッグ UI → Present → クリックの判定
+	//   ウィンドウごとに：大きさ合わせ → IWindowContent → UICanvas → デバッグ UI → Present → クリックの判定
 	WindowManager::Draw(deltatime);
 }
 
 void gamedispose() 
 {
-	// 部品への参照を消す（部品は自前 UI と一緒に破棄される）
+	// UIElement への参照を消す（UIElement は UICanvas と一緒に破棄される）
 	GameDebug::Dispose();
 	g_mainButtons = nullptr;
 	g_settingsButton = nullptr;
@@ -224,10 +224,10 @@ void gamedispose()
 	QuickSettingsMenu::Clear();
 	SettingsScreen::Clear();
 
-	// 全ウィンドウの中身を外し、自前 UI を破棄する（画像などはデバイスより先に解放する）
+	// 全ウィンドウの IWindowContent を外し、UICanvas を破棄する（画像などはデバイスより先に解放する）
 	WindowManager::DisposeContentsAndUI();
 
-	// 取っておいたモデルを捨てる（中身を外した後、デバイスより先に解放する）
+	// 取っておいたモデルを捨てる（IWindowContent を外した後、デバイスより先に解放する）
 	ModelCache::Clear();
 
 	// 音の終了処理（音はすべて止めてある。BGM は TitleScreen::Clear で止める）

@@ -16,47 +16,47 @@
 
 namespace
 {
-    // ---- 見た目の大きさ（クライアント座標）----
-    constexpr float kTitleW       = 480.0f;   // タイトルの文字の部品の大きさ（上の中央に置く）
+    // ---- 配置（UICanvas の座標）----
+    constexpr float kTitleW       = 480.0f;   // タイトル：上の中央が基準。
     constexpr float kTitleH       = 96.0f;
     constexpr float kTitleFont    = 64.0f;
-    constexpr float kTitleOffsetY = 16.0f;    // 上端から下へ
-    constexpr float kStartW       = 220.0f;   // 「ステーションへ戻る」ボタンの大きさ（下の中央に置く）
+    constexpr float kTitleOffsetY = 16.0f;
+    constexpr float kStartW       = 220.0f;   // 開始ボタン：下の中央が基準。
     constexpr float kStartH       = 40.0f;
     constexpr float kStartFont    = 18.0f;
-    constexpr float kStartOffsetY = -24.0f;   // 下端から上へ
+    constexpr float kStartOffsetY = -24.0f;
 
-    /// 背景の画像と、画像のどこを中心に残すか（ウィンドウを埋めて、はみ出した上下・左右を切る）
+    /// 背景の画像。Cover で表示し、はみ出した部分は focus の位置を中心に残して切る。
     constexpr const char* kBackImage   = "assets/texture/TerraStarIcon.png";
     constexpr float       kBackFocusX  = 0.5f;
-    constexpr float       kBackFocusY  = 0.40f;   // ドームの星が収まるように少し上寄り
+    constexpr float       kBackFocusY  = 0.40f;   // 16:9 で上下を切ったときに、ドームの星が収まる位置。
 
-    /// タイトル画面の BGM（ループ再生）と、止めるときのフェードアウトの長さ（秒）
+    /// BGM とフェードアウト時間 [s]。
     constexpr const wchar_t* kBgmPath        = L"assets/sound/BGM/Title/BGM_Title_Under_Glass_and_Starlight.mp3";
     constexpr float          kBgmFadeSeconds = 0.5f;
 
-    /// 画面の下地の色（画像が読めなかったときに見える。宇宙らしい暗い青）
+    /// 下地の色。背景の画像が読めなかったときに、代わりにこの色が見える。
     const Color kBackColor = Color(0.03f, 0.04f, 0.09f, 0.90f);
 
-    // 画面の部品（持ち主はメインウィンドウの UICanvas）
+    // UIElement のポインタ。実体はメインウィンドウの UICanvas が持っている。
     struct ScreenParts
     {
-        UIPanel*  panel = nullptr;   // 下地（背景の画像・タイトルの文字・ボタンはこの子）
+        UIPanel*  panel = nullptr;   // ルート。image・title・start はこの子。
         UIImage*  image = nullptr;
         UIText*   title = nullptr;
         UIButton* start = nullptr;
     };
 
     ScreenParts           g_parts;
-    WindowId              g_mainId  = kInvalidWindowId;   // メインウィンドウの番号
-    bool                  g_open    = false;              // 表示している（Open を呼んだ時点で true）
-    bool                  g_started = false;              // 「ステーションへ戻る」を押した（2 回呼ばないように）
+    WindowId              g_mainId  = kInvalidWindowId;
+    bool                  g_open    = false;              // Open で true、TitleContent::OnDetach で false。
+    bool                  g_started = false;              // コールバックを 2 回呼ばないため。
     std::function<void()> g_onStart;
-    StreamingSound        g_bgm;                          // タイトル画面の BGM
+    StreamingSound        g_bgm;
 
     /**
-     * @brief タイトル画面の中身です（メインウィンドウに載せる）。
-     * @details 描くものは自前 UI の部品だけなので、Draw では何もしない。
+     * @brief タイトル画面の IWindowContent です。
+     * @details 3D の描画はなく、見えるのは UICanvas の UIElement だけなので Draw は何もしない。
      */
     class TitleContent : public IWindowContent
     {
@@ -68,15 +68,15 @@ namespace
             {
                 g_parts.panel->SetVisible(true);
             }
-            g_bgm.Play(kBgmPath, true);   // 音を鳴らせないときは鳴らないだけ
+            g_bgm.Play(kBgmPath, true);   // 音を鳴らせないときは何もしない。
         }
 
         void OnDetach() override
         {
             g_open = false;
-            g_bgm.FadeOut(kBgmFadeSeconds);   // 待たずに戻る（小さくなって止まるのは読み込み用のスレッド）
+            g_bgm.FadeOut(kBgmFadeSeconds);   // 待たずに戻る。音量を下げて止めるのはデコード用のスレッド。
 
-            // 部品を忘れた後（終了処理の途中）は、部品に触らない
+            // 終了処理の途中では、TitleScreen::Clear でポインタを捨てているので触らない。
             if (g_parts.panel != nullptr)
             {
                 g_parts.panel->SetVisible(false);
@@ -89,12 +89,11 @@ namespace
         const char* GetContentName() const override { return "TitleScreen"; }
     };
 
-    /// 「ステーションへ戻る」を押したとき
     void OnStartClicked()
     {
         if (!g_open || g_started)
         {
-            return;   // 中身の入れ替えは次の更新の頭なので、続けて押されても 1 回だけにする
+            return;   // SetContent が実際に切り替えるのは次のフレームの Update の最初なので、その間に何度押されても 1 回だけにする。
         }
         g_started = true;
         if (g_onStart)
@@ -108,12 +107,12 @@ void TitleScreen::Build(CWindow& mainWindow, UICanvas& canvas, std::function<voi
 {
     if (g_parts.panel != nullptr)
     {
-        return;   // 作成済み
+        return;   // 作成済み。
     }
     g_mainId  = WindowManager::GetId(&mainWindow);
     g_onStart = std::move(onStart);
 
-    // 下地（ウィンドウ全体）。クリックは受け止めず、ウィンドウのドラッグ・右クリックに渡す
+    // 一番下の下地。クリックを受け止めないので、ドラッグ・右クリックは CWindow 側に届く。
     g_parts.panel = canvas.AddChild<UIPanel>();
     g_parts.panel->SetName("TitleScreen");
     g_parts.panel->SetFillParent(true);
@@ -121,7 +120,7 @@ void TitleScreen::Build(CWindow& mainWindow, UICanvas& canvas, std::function<voi
     g_parts.panel->SetHitTestable(false);
     g_parts.panel->SetVisible(false);
 
-    // 背景の画像（タイトルの文字・ボタンより先に作り、奥に描く）
+    // 子は追加した順に描かれるので、背景の画像を最初に追加する。
     g_parts.image = g_parts.panel->AddChild<UIImage>();
     g_parts.image->SetName("TitleBackground");
     g_parts.image->SetFillParent(true);
@@ -129,7 +128,6 @@ void TitleScreen::Build(CWindow& mainWindow, UICanvas& canvas, std::function<voi
     g_parts.image->SetFitMode(UIImage::FitMode::Cover);
     g_parts.image->SetFocus(kBackFocusX, kBackFocusY);
 
-    // ゲームのタイトル
     g_parts.title = g_parts.panel->AddChild<UIText>();
     g_parts.title->SetName("TitleName");
     g_parts.title->SetAnchor(UIAnchor::TopCenter);
@@ -140,7 +138,6 @@ void TitleScreen::Build(CWindow& mainWindow, UICanvas& canvas, std::function<voi
     g_parts.title->SetText(u8"TerraStar");
     g_parts.title->SetTextEditable(true);
 
-    // ステーションへ戻る（ゲームを始める）
     g_parts.start = g_parts.panel->AddChild<UIButton>();
     g_parts.start->SetName("TitleStart");
     g_parts.start->SetAnchor(UIAnchor::BottomCenter);
@@ -174,7 +171,7 @@ bool TitleScreen::IsOpen()
 
 void TitleScreen::Clear()
 {
-    g_bgm.Stop();   // フェードアウトの途中でも、すぐに止める
+    g_bgm.Stop();   // フェード中でもすぐ止めて、スレッドの終わりを待つ（この後で AudioEngine::Dispose するため）。
     g_parts = ScreenParts{};
     g_onStart = nullptr;
 }

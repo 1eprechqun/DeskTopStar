@@ -14,32 +14,33 @@ namespace
 {
     constexpr float kDegToRad = 3.14159265358979f / 180.0f;
 
-    /// 見た目の調整値（Debug の「Station View」で変える。実行中だけ持つ）
+    /// 見た目の値。Debug の「Station View」で変える（実行中だけ持ち、ファイルには保存しない）。
     struct StationView
     {
-        // カメラ
+        // カメラ（動かさない）。
         Vector3 cameraPosition { 0.0f, 86.0f, -265.0f };
         Vector3 cameraLookat   { 0.0f, -15.0f, 0.0f };
-        // ISS（一番長い辺をこの大きさにして、中心を原点に置く）
+        // ISS：AABB の中心を原点に置き、一番長い辺を stationSize の大きさにする。
         float   stationSize    = 168.0f;
-        Vector3 stationRotation{ -4.0f, 16.5f, 0.0f };      // 度（x: 縦の傾き / y: 横の向き / z: ひねり）
-        // 星（後ろの下側。軸のまわりに回して、軌道を回っている様子を表す）
+        Vector3 stationRotation{ -4.0f, 16.5f, 0.0f };      // [deg] x: ピッチ / y: ヨー / z: ロール。
+        // Planet：後ろの下側に置き、回して軌道を回っている様子を表す。
         float   planetRadius   = 900.0f;
         Vector3 planetPosition { 0.0f, -970.0f, 350.0f };
-        float   planetSpin     = 4.65f;                     // 回る速さ（度/秒）
-        float   planetAxisYaw  = 44.5f;                     // 回る軸の向き（度。0 で左右へ流れる）
-        // 恒星（平行光源）
-        float   sunSpeed       = 1.5f;                      // 恒星の向きが回る速さ（度/秒）
-        float   sunElevation   = 16.5f;                     // 恒星の高さ（度）
+        float   planetSpin     = 4.65f;                     // [deg/s]
+        float   planetAxisYaw  = 44.5f;                     // [deg] 回転軸（Z 軸）を Y 軸まわりに回す角度。0 だと地表が画面の左右へ流れる。
+        // 恒星（平行光源）。
+        float   sunSpeed       = 1.5f;                      // 方位が回る速さ [deg/s]。
+        float   sunElevation   = 16.5f;                     // 仰角 [deg]。
         float   lightIntensity = 1.23f;
         float   ambient        = 0.16f;
     };
 
     StationView g_view;
-    float       g_planetAngle = 0.0f;    // 星の回転（度）。画面を切り替えても続きから回る
-    float       g_sunAngle    = 30.0f;   // 恒星の方位（度）
+    // 角度は .cpp のグローバル変数に持ち、画面を切り替えても続きから回るようにする。
+    float       g_planetAngle = 0.0f;    // [deg]
+    float       g_sunAngle    = 30.0f;   // 恒星の方位 [deg]。
 
-    /// 角度を 0〜360 に収める（長く動かしても値が大きくならないように）
+    /// 0〜360 の範囲に収める。足し続けて値が大きくなると float の精度が落ちるため。
     float WrapDegrees(float degrees)
     {
         degrees = std::fmod(degrees, 360.0f);
@@ -56,7 +57,7 @@ void StationContent::OnAttach(CWindow& /*window*/)
     m_Env.Init();
     m_Planet.Init();
 
-    // ISS（読み込み済みなら、取っておいたものを使う）
+    // ISS は ModelCache から借りる（タイトル画面の間に先読みしてあれば、すぐに返ってくる）。
     m_Station = ModelCache::Get(GameModels::kStation, &m_LoadError);
 
     GameNavigation::ShowScreen(GameNavigation::Screen::Station);
@@ -66,7 +67,7 @@ void StationContent::OnDetach()
 {
     GameNavigation::HideScreen(GameNavigation::Screen::Station);
 
-    m_Station.reset();   // モデルは ModelCache が持ち続ける
+    m_Station.reset();   // 借りるのをやめるだけ。モデルは ModelCache が持ち続ける。
     m_Planet.Dispose();
 }
 
@@ -82,7 +83,7 @@ void StationContent::OnResume()
 
 void StationContent::Update(uint64_t deltaTime)
 {
-    // 経過時間はマイクロ秒。重い読み込みの直後に大きく飛ばないよう、1 フレームで進める時間に上限を付ける
+    // deltaTime は [us]。読み込みなどで 1 フレームが長くかかったときに角度が飛ばないよう、0.1 秒までに抑える。
     const float seconds = (std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f);
 
     g_planetAngle = WrapDegrees(g_planetAngle + g_view.planetSpin * seconds);
@@ -91,21 +92,21 @@ void StationContent::Update(uint64_t deltaTime)
 
 void StationContent::Draw(uint64_t /*deltaTime*/)
 {
-    // カメラ（動かさない）
+    // カメラは固定。
     m_Camera.SetPosition(g_view.cameraPosition);
     m_Camera.SetLookat(g_view.cameraLookat);
     m_Camera.SetUP(Vector3(0.0f, 1.0f, 0.0f));
     m_Camera.Draw();
 
-    // 恒星の向き（ゆっくり回して、昼と夜が移るようにする）
     GameRender::ApplySunLight(g_sunAngle * kDegToRad, g_view.sunElevation * kDegToRad,
                               g_view.lightIntensity, g_view.ambient);
 
-    // 裏面も描く（ISS の太陽電池パネルなど、片面だけの板があるため。名前と逆で false が CULL_NONE）
+    // ISS の太陽電池パネルは片面だけのポリゴンなので、カリングを切って裏面も描く。
+    // 注意：Renderer::DisableCulling は名前と逆で、false が D3D11_CULL_NONE。
     Renderer::DisableCulling(false);
 
-    // ---- 自分の星（後ろの下側）----
-    //   回る軸は、左右へ流れる向き（Z 軸）を planetAxisYaw だけ水平に回したもの
+    // ---- Planet ----
+    //   S × Rz(回転) × Ry(軸の向き) × T。回転軸は Z 軸を planetAxisYaw だけ Y 軸まわりに回したもの。
     const Matrix4x4 planetWorld =
         Matrix4x4::CreateScale(g_view.planetRadius) *
         Matrix4x4::CreateRotationZ(g_planetAngle * kDegToRad) *
@@ -113,7 +114,7 @@ void StationContent::Draw(uint64_t /*deltaTime*/)
         Matrix4x4::CreateTranslation(g_view.planetPosition);
     m_Planet.Draw(planetWorld);
 
-    // ---- ISS（中央。動かさない）----
+    // ---- ISS ----
     if (m_Station)
     {
         if (CShader* shader = GameRender::GetPbrShader())

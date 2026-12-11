@@ -178,7 +178,7 @@ void CRenderTarget::ReleaseViews()
 
 /**
  * @brief DirectComposition でスワップチェーンをウィンドウに貼り付け
- * @details Target（ウィンドウ側の受け口）→ Visual（表示する板）→ 中身（スワップチェーン）の順につなぐ
+ * @details Target（ウィンドウ側の受け口）→ Visual（表示する板）→ コンテンツ（スワップチェーン）の順につなぐ
  */
 bool CRenderTarget::CreateComposition()
 {
@@ -198,7 +198,7 @@ bool CRenderTarget::CreateComposition()
         return false;
     }
 
-    // Visual の中身をスワップチェーンにし、Target の一番上に置く
+    // Visual のコンテンツ（SetContent）をスワップチェーンにし、Target の一番上に置く
     hr = m_DCompVisual->SetContent(m_SwapChain.Get());
     if (FAILED(hr))
     {

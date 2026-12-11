@@ -12,17 +12,17 @@
 
 namespace
 {
-    // ---- 見た目の大きさ（クライアント座標。左下に置く）----
-    constexpr float kMargin   = 8.0f;     // ウィンドウの縁とボタンの間
+    // ---- 配置（UICanvas の座標。左下が基準）----
+    constexpr float kMargin   = 8.0f;
     constexpr float kButtonW  = 140.0f;
     constexpr float kButtonH  = UIStyle::kButtonSize;
     constexpr float kFontSize = 15.0f;
 
-    UIButton*               g_button = nullptr;                          // 切り替えボタン（持ち主はメインウィンドウの UICanvas）
-    WindowId                g_mainId = kInvalidWindowId;                 // メインウィンドウの番号
-    GameNavigation::Screen  g_screen = GameNavigation::Screen::None;     // 表示中の画面
+    UIButton*               g_button = nullptr;                          // 実体はメインウィンドウの UICanvas が持っている。
+    WindowId                g_mainId = kInvalidWindowId;                 // CWindow* は破棄されると無効になるので、ID で持って使うたびに取り直す。
+    GameNavigation::Screen  g_screen = GameNavigation::Screen::None;
 
-    /// ボタンの文字と表示を、表示中の画面に合わせる
+    /// ボタンの文字と表示を g_screen に合わせる。
     void SyncButton()
     {
         if (g_button == nullptr)
@@ -46,7 +46,7 @@ namespace
         }
     }
 
-    /// ボタンを押したとき：もう一方の画面へ切り替える
+    /// 押したとき：表示していない方の画面へ切り替える。
     void OnButtonClicked()
     {
         if (g_screen == GameNavigation::Screen::Station)
@@ -59,7 +59,7 @@ namespace
         }
     }
 
-    /// メインウィンドウ（閉じられていれば nullptr）
+    /// メインウィンドウ。もう破棄されていたら nullptr。
     CWindow* GetMainWindow()
     {
         CWindow* window = WindowManager::GetWindowById(g_mainId);
@@ -71,7 +71,7 @@ void GameNavigation::Build(CWindow& mainWindow, UICanvas& canvas)
 {
     if (g_button != nullptr)
     {
-        return;   // 作成済み
+        return;   // 作成済み。
     }
     g_mainId = WindowManager::GetId(&mainWindow);
 
@@ -82,7 +82,7 @@ void GameNavigation::Build(CWindow& mainWindow, UICanvas& canvas)
     g_button->SetSize(kButtonW, kButtonH);
     g_button->SetText(u8"自分の星へ");
     g_button->GetLabel()->SetFontSize(kFontSize);
-    g_button->GetLabel()->SetTextEditable(false);   // 文字は画面に合わせてプログラムが決める
+    g_button->GetLabel()->SetTextEditable(false);   // 文字は画面に合わせてコードで書き換えるので、UI Editor では書き換えさせない。
     g_button->SetOnClick([]() { OnButtonClicked(); });
     g_button->SetVisible(false);
 }
@@ -111,8 +111,8 @@ void GameNavigation::ShowScreen(Screen screen)
 
 void GameNavigation::HideScreen(Screen screen)
 {
-    // 入れ替えでは、新しい中身の OnAttach より前に古い中身の OnDetach が呼ばれるが、
-    // 念のため表示中の画面と同じときだけ隠す
+    // SetContent では古いコンテンツの OnDetach が新しいコンテンツの OnAttach より先に呼ばれるが、
+    // 呼ばれる順番に頼らないよう、表示中の画面と同じときだけ隠す。
     if (g_screen == screen)
     {
         g_screen = Screen::None;

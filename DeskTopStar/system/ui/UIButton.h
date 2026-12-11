@@ -36,11 +36,11 @@ public:
     /// 押して、ボタンの上で離したときの処理
     void SetOnClick(std::function<void()> handler) { m_OnClick = std::move(handler); }
 
-    /// ボタンの上に表示する文字（UTF-8）。初めて呼んだときに、文字の部品（UIText）を子として作る
+    /// ボタンの上に表示する文字（UTF-8）。初めて呼んだときに、文字の UIElement（UIText）を子として作る
     void SetText(const std::string& textUtf8);
     /// u8"..." で書いた文字（Shift-JIS のファイルから日本語を渡すときはこちらを使う）
     void SetText(std::u8string_view textUtf8);
-    /// 文字の部品（SetText を呼んでいなければ nullptr）。文字の大きさなどを変えるときに使う
+    /// 文字の UIElement（SetText を呼んでいなければ nullptr）。文字の大きさなどを変えるときに使う
     UIText* GetLabel() const { return m_Label; }
 
     /// 調整色（板・アイコンの色に掛ける。白なら元の色のまま）
@@ -57,7 +57,7 @@ public:
 protected:
     void OnDraw() override;
     void OnMouseUp(float x, float y, bool inside) override;
-    /// 文字の部品に名前（「ボタンの名前.Text」）を付ける（UIOverrides::Attach が値を入れる前に呼ばれる）
+    /// 文字の UIElement に名前（「ボタンの名前.Text」）を付ける（UIOverrides::Attach が値を入れる前に呼ばれる）
     void OnCaptureDefaults() override;
 
     /// クリックされたときの処理（切り替えボタンが上書きする）
@@ -71,11 +71,11 @@ protected:
     Color m_ColorDisabled = UIStyle::kButtonDisabled;
 
 private:
-    /// 文字の部品を作る（作ってあれば何もしない）
+    /// 文字の UIElement を作る（作ってあれば何もしない）
     UIText* EnsureLabel();
 
     std::string           m_IconPath;
-    UIText*               m_Label       = nullptr;   ///< 文字の部品（子として持つ。破棄は子の一覧が行う）
+    UIText*               m_Label       = nullptr;   ///< 文字の UIElement（子として持つ。破棄は子の一覧が行う）
     Color                 m_IconColor   = UIStyle::kIconColor;
     float                 m_IconPadding = UIStyle::kButtonPadding;
     float                 m_Corner      = UIStyle::kButtonCorner;

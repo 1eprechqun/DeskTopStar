@@ -6,6 +6,7 @@
 #include <wrl/client.h>
 #include <cstdio>
 
+// プロジェクトのリンク設定を変えずに済むよう、ここでライブラリを指定する。
 #pragma comment(lib, "xaudio2.lib")
 #pragma comment(lib, "mfplat.lib")
 
@@ -13,9 +14,8 @@ namespace
 {
     Microsoft::WRL::ComPtr<IXAudio2> g_xaudio;
     IXAudio2MasteringVoice*          g_master    = nullptr;
-    bool                             g_mfStarted = false;
+    bool                             g_mfStarted = false;   // MFStartup に成功したときだけ MFShutdown を呼ぶため。
 
-    /// 失敗の理由を Visual Studio の出力に出す
     void LogFailure(const char* what, HRESULT hr)
     {
         char message[160];
@@ -28,10 +28,9 @@ bool AudioEngine::Init()
 {
     if (g_xaudio)
     {
-        return true;   // 初期化済み
+        return true;   // 初期化済み。
     }
 
-    // Media Foundation（ファイルの読み込みと変換）
     HRESULT hr = MFStartup(MF_VERSION, MFSTARTUP_FULL);
     if (FAILED(hr))
     {
@@ -41,7 +40,6 @@ bool AudioEngine::Init()
     }
     g_mfStarted = true;
 
-    // XAudio2 とマスターボイス（音を出す機器がないと、ここで失敗する）
     hr = XAudio2Create(g_xaudio.GetAddressOf(), 0, XAUDIO2_DEFAULT_PROCESSOR);
     if (FAILED(hr))
     {
@@ -49,6 +47,7 @@ bool AudioEngine::Init()
         Dispose();
         return false;
     }
+    // 音を出す機器がない PC ではここで失敗する。
     hr = g_xaudio->CreateMasteringVoice(&g_master);
     if (FAILED(hr))
     {
@@ -61,6 +60,7 @@ bool AudioEngine::Init()
 
 void AudioEngine::Dispose()
 {
+    // 作った順と逆の順に解放する。
     if (g_master != nullptr)
     {
         g_master->DestroyVoice();

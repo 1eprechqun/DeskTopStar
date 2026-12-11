@@ -2,13 +2,13 @@
 //==============================================================================
 // UIElement.h
 //
-//  自前 UI の部品の基本クラス。
+//  UI の基本クラス（UIButton・UIText などはこれを継承する）。
 //  ・配置（親の中での基準位置・ずらし量・大きさ）
 //  ・表示・有効の切り替え
-//  ・子の部品（親が消えれば子も消える。子は後に足したものほど手前に描かれる）
+//  ・子の UIElement（親が消えれば子も消える。子は後に足したものほど手前に描かれる）
 //  ・マウスの入力を受け取る口（UICanvas から呼ばれる）
 //
-//  部品は UICanvas（ウィンドウ 1 枚に 1 つ）の木構造の中に置いて使う。
+//  UIElement は UICanvas（ウィンドウ 1 枚に 1 つ）の木構造の中に置いて使う。
 //    auto* button = canvas.AddChild<UIButton>();
 //    button->SetAnchor(UIAnchor::TopRight);
 //    button->SetOffset(-8.0f, 8.0f);
@@ -88,13 +88,13 @@ public:
     void SetHitTestable(bool hitTestable) { m_HitTestable = hitTestable; }
     bool IsHitTestable() const { return m_HitTestable; }
 
-    /// カーソルが乗っているか（押している間は、押した部品の上にあるときだけ true）
+    /// カーソルが乗っているか（押している間は、押した UIElement の上にあるときだけ true）
     bool IsHovered() const { return m_Hovered; }
     /// 左ボタンで押している最中か
     bool IsPressed() const { return m_Pressed; }
 
-    // ---- 子の部品 ------------------------------------------------------------------
-    /// 子の部品を作って足す。戻り値のポインタは、親が消えるまで有効
+    // ---- 子の UIElement ------------------------------------------------------------------
+    /// 子の UIElement を作って足す。戻り値のポインタは、親が消えるまで有効
     template <typename T, typename... Args>
     T* AddChild(Args&&... args)
     {
@@ -113,16 +113,16 @@ public:
     const std::string& GetName() const { return m_Name; }
     /// 種類名（Debug の表示用）
     virtual const char* GetTypeName() const { return "UIElement"; }
-    /// 色の調整項目を集める（項目のない部品は何も足さない）
+    /// 色の調整項目を集める（項目のない UIElement は何も足さない）
     virtual void GetColorSlots(std::vector<UIColorSlot>& /*out*/) {}
 
     // ---- 調整（Debug の UI Editor と開発者用の設定ファイル）-------------------------------
-    /// 位置・大きさを調整できるか（実行中にプログラムが位置を決める部品は false にする）
+    /// 位置・大きさを調整できるか（実行中にプログラムが位置を決める UIElement は false にする）
     void SetLayoutEditable(bool editable) { m_LayoutEditable = editable; }
     bool IsLayoutEditable() const { return m_LayoutEditable && !m_FillParent; }
 
     /// 調整を開発者用の設定ファイル（Release に同梱する）へ保存するか（初期値は保存する）。
-    /// Debug でだけ使う部品（確認用の部品など）は false にする。親に付けると子もまとめて保存しない
+    /// Debug でだけ使う UIElement（確認用の UIElement など）は false にする。親に付けると子もまとめて保存しない
     void SetSavedToFile(bool saved) { m_SavedToFile = saved; }
     bool IsSavedToFile() const
     {
@@ -160,19 +160,19 @@ public:
     void UpdateLayout(const UIRect& parentRect);
     /// 自分を描いてから子を描く（表示していなければ何もしない）
     void Draw();
-    /// 点の上にある、入力を受け止める一番手前の部品（なければ nullptr）
+    /// 点の上にある、入力を受け止める一番手前の UIElement（なければ nullptr）
     UIElement* HitTest(float x, float y);
-    /// 選択用の当たり判定：点の上にある、表示されている一番手前の部品
-    /// （入力を受け止めない部品・無効な部品も含む。なければ nullptr）
+    /// 選択用の当たり判定：点の上にある、表示されている一番手前の UIElement
+    /// （入力を受け止めない UIElement・無効な UIElement も含む。なければ nullptr）
     UIElement* PickTest(float x, float y);
 
     /// 祖先も含めて、表示されていて有効か
     bool IsEffectivelyEnabled() const;
 
 protected:
-    /// 自分の見た目を描く（部品ごとに作る）
+    /// 自分の見た目を描く（UIElement ごとに作る）
     virtual void OnDraw() {}
-    /// コードで決めた値を覚えるときに呼ばれる（配置と調整色のほかに覚える値がある部品が作る）
+    /// コードで決めた値を覚えるときに呼ばれる（配置と調整色のほかに覚える値がある UIElement が作る）
     virtual void OnCaptureDefaults() {}
 
     // マウスの入力（座標はクライアント座標）。有効なときだけ呼ばれる

@@ -24,28 +24,28 @@
 
 namespace
 {
-    // 中身の入れ替えの予約 1 つぶん
+    // IWindowContent の入れ替えの予約 1 つぶん
     struct ContentRequest
     {
         enum class Kind
         {
             Set,    // すべて外してから載せる
-            Push,   // 今の中身の上に載せる
-            Pop,    // 一番上を外して、下の中身に戻す
+            Push,   // 今の IWindowContent の上に載せる
+            Pop,    // 一番上を外して、下の IWindowContent に戻す
         };
         Kind                            kind = Kind::Set;
-        std::unique_ptr<IWindowContent> content;   // Set・Push で載せる中身
+        std::unique_ptr<IWindowContent> content;   // Set・Push で載せる IWindowContent
     };
 
     // ウィンドウ 1 枚ぶんの持ち物。
-    //   破棄する順番：中身 → 自前 UI → 描画先 → ウィンドウ
+    //   破棄する順番：IWindowContent → UICanvas → 描画先 → ウィンドウ
     struct WindowSlot
     {
         std::unique_ptr<CWindow>                     window;
         std::unique_ptr<CRenderTarget>               target;                 // 描画先（Renderer::Init の後に作る）
-        std::unique_ptr<UICanvas>                    canvas;                 // 自前 UI（生成したときに作る）
+        std::unique_ptr<UICanvas>                    canvas;                 // ウィンドウを生成したときに作る
         UIHoverGroup*                                hoverGroup = nullptr;   // 出し入れするボタンのまとまり（持ち主は canvas）
-        std::vector<std::unique_ptr<IWindowContent>> contents;               // 重なっている中身（最後が一番上＝表示している中身）
+        std::vector<std::unique_ptr<IWindowContent>> contents;               // 重なっている IWindowContent（最後が一番上＝表示している IWindowContent）
         std::vector<ContentRequest>                  requests;               // 次の更新の頭で行う入れ替え（頼んだ順）
         bool                                         closeRequested = false; // 破棄の予約があるか
         WindowId                                     id       = kInvalidWindowId;   // このウィンドウの番号
@@ -65,7 +65,7 @@ namespace
         bool                            isMain   = false;
         bool                            useImGui = false;
         bool                            pinned   = false;   // 予約したときの生成元のピン
-        std::unique_ptr<IWindowContent> content;            // 生成したら載せる中身
+        std::unique_ptr<IWindowContent> content;            // 生成したら載せる IWindowContent
         WindowId                        id       = kInvalidWindowId;   // 生成するウィンドウの番号（予約したときに決める）
         WindowId                        parentId = kInvalidWindowId;   // 生成元の番号
         std::string                     definitionName;                // 登録したウィンドウなら登録名
@@ -125,7 +125,7 @@ namespace
         return true;
     }
 
-    // 重なっている中身をすべて外して破棄する（上から順に）
+    // 重なっている IWindowContent をすべて外して破棄する（上から順に）
     void DetachAllContents(WindowSlot& slot)
     {
         while (!slot.contents.empty())
@@ -135,7 +135,7 @@ namespace
         }
     }
 
-    // 中身を一番上に載せる（今の一番上は止める）
+    // IWindowContent を一番上に載せる（今の一番上は止める）
     void PushContentNow(WindowSlot& slot, std::unique_ptr<IWindowContent> content)
     {
         if (!content)
@@ -150,7 +150,7 @@ namespace
         slot.contents.back()->OnAttach(*slot.window);
     }
 
-    // 一番上の中身を外し、下の中身に戻す（1 つだけのときは何もしない）
+    // 一番上の IWindowContent を外し、下の IWindowContent に戻す（1 つだけのときは何もしない）
     void PopContentNow(WindowSlot& slot)
     {
         if (slot.contents.size() <= 1)
@@ -162,7 +162,7 @@ namespace
         slot.contents.back()->OnResume();
     }
 
-    // 予約した中身の入れ替えを、頼んだ順に行う
+    // 予約した IWindowContent の入れ替えを、頼んだ順に行う
     void ApplyContentRequests(WindowSlot& slot)
     {
         if (slot.requests.empty())
@@ -206,7 +206,7 @@ namespace
         slot->requests.push_back(std::move(request));
     }
 
-    // 自前 UI を破棄する（ウィンドウから外してから破棄する）
+    // UICanvas を破棄する（ウィンドウから外してから破棄する）
     void DisposeCanvas(WindowSlot& slot)
     {
         if (!slot.canvas)
@@ -269,7 +269,7 @@ namespace
         UserSettings::SetWindowState(slot.definitionName, state);
     }
 
-    // ウィンドウ 1 枚ぶんの持ち物をすべて破棄する（中身 → 自前 UI → 描画先 → ウィンドウ）
+    // ウィンドウ 1 枚ぶんの持ち物をすべて破棄する（IWindowContent → UICanvas → 描画先 → ウィンドウ）
     void DestroySlot(WindowSlot& slot)
     {
         // 登録したウィンドウなら、閉じた位置を覚えておく（次に開くときの位置）
@@ -279,7 +279,7 @@ namespace
         {
             g_selected = nullptr;   // 選んでいたウィンドウなら、選ぶのをやめる（メインウィンドウに戻る）
         }
-        slot.requests.clear();   // 予約だけの中身はまだ載せていないので、外さずに破棄する
+        slot.requests.clear();   // 予約だけの IWindowContent はまだ載せていないので、外さずに破棄する
         DetachAllContents(slot);
         DisposeCanvas(slot);
         slot.target.reset();
@@ -302,7 +302,7 @@ namespace
         {
             return false;
         }
-        g_createRequests.erase(it);   // 載せる前の中身は、外さずに破棄される
+        g_createRequests.erase(it);   // 載せる前の IWindowContent は、外さずに破棄される
 
         // この予約を生成元にした予約も取り消す
         std::vector<WindowId> children;
@@ -364,7 +364,7 @@ namespace
         // 生成元と一緒に閉じるウィンドウにも、破棄の予約を付ける
         CloseDescendants();
 
-        // 先に一覧から外してから破棄する（中身の終了処理から WindowManager を呼んでも一覧が崩れないように）
+        // 先に一覧から外してから破棄する（IWindowContent の終了処理から WindowManager を呼んでも一覧が崩れないように）
         std::vector<std::unique_ptr<WindowSlot>> closing;
         for (auto it = g_slots.begin(); it != g_slots.end();)
         {
@@ -482,7 +482,7 @@ namespace
         // ウィンドウのあるモニターで大きさを合わせ直す（同じ大きさなら何もしない）
         WindowSizeConfig::ApplyTo(*slot->window);
 
-        // 自前 UI（中身がなくても、ウィンドウごとに 1 つ持つ）
+        // UICanvas（IWindowContent がなくても、ウィンドウごとに 1 つ持つ）
         slot->canvas = std::make_unique<UICanvas>();
         slot->canvas->SetScale(slot->window->GetScale());   // 最初の描画の前に届くマウスの入力のため
         slot->window->SetUICanvas(slot->canvas.get());
@@ -495,7 +495,7 @@ namespace
         }
 
         // メインウィンドウ以外は、閉じる操作（Alt+F4 など）を破棄の予約にする。
-        //   すぐに破棄すると、中身・描画先より先にウィンドウが消えてしまうため
+        //   すぐに破棄すると、IWindowContent・描画先より先にウィンドウが消えてしまうため
         CWindow* window = slot->window.get();
         if (!window->IsMain())
         {
@@ -513,7 +513,7 @@ namespace
 
         // 表示スケールの違うモニターへ移った・表示スケールの設定が変わったら、大きさを決め直す。
         //   Windows が示す大きさは拡大率の比で伸び縮みしただけなので、作業領域に収める処理などをここで行う
-        //   （表示中の中身が大きさを決める場合〔本設定画面〕も ApplySize が任せる）
+        //   （表示中の IWindowContent が大きさを決める場合〔本設定画面〕も ApplySize が任せる）
         window->SetOnDpiChanged([window](float) { WindowManager::ApplySize(*window); });
         window->SetOnRightClick([window](int x, int y)
         {
@@ -526,7 +526,7 @@ namespace
         UICanvas* canvas = slot->canvas.get();
         g_slots.push_back(std::move(slot));
 
-        // 生成したことを知らせる（自前 UI に部品を作るのに使う）
+        // 生成したことを知らせる（UICanvas に UIElement を作るのに使う）
         if (g_onWindowCreated)
         {
             g_onWindowCreated(*window, *canvas);
@@ -534,7 +534,7 @@ namespace
         return window;
     }
 
-    // 予約したウィンドウを生成し、中身を載せる
+    // 予約したウィンドウを生成し、IWindowContent を載せる
     void CreateRequestedWindows()
     {
         // 生成の途中で新しく予約された分は、次の更新で行う
@@ -559,7 +559,7 @@ namespace
                     PushContentNow(*slot, std::move(request.content));
                 }
             }
-            // 生成に失敗したときは、中身は載せずにここで破棄される
+            // 生成に失敗したときは、IWindowContent は載せずにここで破棄される
         }
     }
 
@@ -730,7 +730,7 @@ namespace
         }
     }
 
-    // 自前 UI の配置・カーソルの判定を行って描く（中身の描画の後、デバッグ UI の前に呼ぶ）
+    // UICanvas の配置・カーソルの判定を行って描く（IWindowContent の描画の後、デバッグ UI の前に呼ぶ）
     //   hoverGroup があれば、カーソルの位置に合わせて出し入れする
     void UpdateAndDrawUI(const CWindow& window, const CRenderTarget& target, UICanvas& canvas, UIHoverGroup* hoverGroup)
     {
@@ -747,7 +747,7 @@ namespace
             hoverGroup->UpdateHover(window.IsCursorOnDrawn(), inside, canvas.IsCapturing());
         }
 
-        // 自前 UI はウィンドウのあるモニターの表示スケールに合わせて拡大する（モニターを移ったら次のフレームから変わる）
+        // UICanvas はウィンドウのあるモニターの表示スケールに合わせて拡大する（モニターを移ったら次のフレームから変わる）
         canvas.SetScale(window.GetScale());
         canvas.Update(static_cast<float>(cursor.x), static_cast<float>(cursor.y), inside,
             static_cast<float>(target.GetWidth()), static_cast<float>(target.GetHeight()));
@@ -781,12 +781,12 @@ bool WindowManager::CreateRenderTargets()
 
 void WindowManager::DisposeContentsAndUI()
 {
-    // 生成の予約に付いている中身も、まだ載せていないので外さずに破棄する
+    // 生成の予約に付いている IWindowContent も、まだ載せていないので外さずに破棄する
     g_createRequests.clear();
 
     for (const auto& slot : g_slots)
     {
-        // 予約だけの中身はまだ載せていないので、外さずに破棄する
+        // 予約だけの IWindowContent はまだ載せていないので、外さずに破棄する
         slot->requests.clear();
 
         DetachAllContents(*slot);
@@ -1027,7 +1027,7 @@ void WindowManager::StoreWindowStates()
 }
 
 //-----------------------------------------------------------------------------
-// 中身
+// IWindowContent
 //-----------------------------------------------------------------------------
 void WindowManager::SetContent(const CWindow* window, std::unique_ptr<IWindowContent> content)
 {
@@ -1110,7 +1110,7 @@ void WindowManager::ApplySize(CWindow& window)
     {
         return;
     }
-    // 表示中の中身が大きさを決めるなら任せる（本設定画面は、高さを設定の値にして幅を縦横比で決める）
+    // 表示中の IWindowContent が大きさを決めるなら任せる（本設定画面は、高さを設定の値にして幅を縦横比で決める）
     if (IWindowContent* content = GetContent(&window); content != nullptr && content->ApplyWindowSize(window))
     {
         return;
@@ -1162,21 +1162,21 @@ void WindowManager::SetOnWindowCreated(WindowCreatedHandler handler)
 
 //-----------------------------------------------------------------------------
 // 毎フレーム
-//   中身の処理の中でウィンドウが生成されても大丈夫なように、番号で回す
+//   IWindowContent の処理の中でウィンドウが生成されても大丈夫なように、番号で回す
 //-----------------------------------------------------------------------------
 void WindowManager::Update(uint64_t deltaTime)
 {
-    // 閉じたウィンドウの破棄と、予約したウィンドウの生成（中身の処理の外で行う）
+    // 閉じたウィンドウの破棄と、予約したウィンドウの生成（IWindowContent の処理の外で行う）
     RemoveClosedWindows();
     CreateRequestedWindows();
 
-    // 予約した中身の入れ替え（中身の処理の外で行う）
+    // 予約した IWindowContent の入れ替え（IWindowContent の処理の外で行う）
     for (std::size_t i = 0; i < g_slots.size(); ++i)
     {
         ApplyContentRequests(*g_slots[i]);
     }
 
-    // 中身の更新（表示している一番上の中身だけ）
+    // IWindowContent の更新（表示している一番上の IWindowContent だけ）
     for (std::size_t i = 0; i < g_slots.size(); ++i)
     {
         WindowSlot& slot = *g_slots[i];
@@ -1210,13 +1210,13 @@ void WindowManager::Draw(uint64_t deltaTime)
         // レンダリング前処理
         Renderer::Begin(*slot.target);
 
-        // 中身の描画（表示している一番上の中身だけ）
+        // IWindowContent の描画（表示している一番上の IWindowContent だけ）
         if (IWindowContent* content = slot.Top())
         {
             content->Draw(deltaTime);
         }
 
-        // 自前 UI の描画（中身の上、デバッグ UI の下に重ねる）
+        // UICanvas の描画（IWindowContent の上、デバッグ UI の下に重ねる）
         if (slot.canvas)
         {
             UpdateAndDrawUI(window, *slot.target, *slot.canvas, slot.hoverGroup);

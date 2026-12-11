@@ -2,13 +2,12 @@
 //==============================================================================
 // StationContent.h
 //
-//  宇宙ステーションの画面（メインウィンドウの中身）。
-//  ・ISS のモデルを中央に置く（ISS とカメラは動かさない）
-//  ・後ろの下側に自分の星を置き、ゆっくり回して、星の軌道を回っている様子を表す
-//  ・恒星の向き（平行光源）をゆっくり回し、昼と夜が移るようにする
-//  ・背景は透過のまま（描いたものだけが不透明になる）
-//  回る速さ・大きさ・位置などは、Debug の ImGui のパネル「Station View」で変えられる
-//  （値は実行中だけ。画面を切り替えても残る）。
+//  宇宙ステーションの画面（メインウィンドウの IWindowContent）。
+//  ・ISS とカメラは動かさない。後ろの下側の Planet を回して、星の軌道を回っている様子を表す。
+//  ・恒星の方位を時間で回して、昼と夜が移っていくようにする。
+//  ・背景はクリアした色のまま（DirectComposition で透過する）。
+//  見た目の値は Debug の ImGui パネル「Station View」で調整できる。
+//  値は .cpp のグローバル変数に持つので、画面を切り替えても実行中は残る（ファイルには保存しない）。
 //==============================================================================
 
 #include <cstdint>
@@ -39,8 +38,8 @@ public:
 
 private:
     Camera                             m_Camera;
-    CEnvironmentCube                   m_Env;       // PBR 用のカメラ・露出の定数バッファ
-    std::shared_ptr<const CachedModel> m_Station;   // ISS（ModelCache から借りる）
+    CEnvironmentCube                   m_Env;       // PBR で描くときの定数バッファ（b7 カメラ・b9 露出）。
+    std::shared_ptr<const CachedModel> m_Station;   // ISS。ModelCache から借りる。
     std::string                        m_LoadError;
     Planet                             m_Planet;
 };
