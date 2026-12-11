@@ -1,6 +1,7 @@
 ﻿#include "WindowManager.h"
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <map>
 #include <set>
@@ -440,10 +441,16 @@ namespace
             }
         }
 
-        // 大きさは種類ごとの設定（最小〜最大と割合）から決める
+        // 大きさは種類ごとの設定（最小〜最大と割合。表示スケール 100% のときの値）から決め、
+        // 出す位置のモニターの拡大率に合わせる（作業領域より大きくなるときは縦横比を保って収める）。
+        //   位置が自動のときはプライマリモニター（左上が (0, 0)）の作業領域の中央に出る
         const std::string typeName = (desc.typeName != nullptr) ? desc.typeName : "";
+        const bool autoPos = (desc.x == WindowDesc::kAutoPos || desc.y == WindowDesc::kAutoPos);
+        float    scale = 1.0f;
+        uint32_t workW = 0, workH = 0;
+        WindowSizeConfig::GetMonitorMetrics(autoPos ? 0 : desc.x, autoPos ? 0 : desc.y, scale, workW, workH);
         uint32_t width = 0, height = 0;
-        if (!WindowSizeConfig::CalcSize(typeName, width, height))
+        if (!WindowSizeConfig::CalcScaledSize(typeName, scale, workW, workH, width, height))
         {
             return nullptr;   // 種類名が登録されていない
         }
@@ -471,8 +478,13 @@ namespace
             return nullptr;
         }
 
+        // 左上の点とは別のモニター（拡大率・作業領域が違う）に多く掛かって作られたときのために、
+        // ウィンドウのあるモニターで大きさを合わせ直す（同じ大きさなら何もしない）
+        WindowSizeConfig::ApplyTo(*slot->window);
+
         // 自前 UI（中身がなくても、ウィンドウごとに 1 つ持つ）
         slot->canvas = std::make_unique<UICanvas>();
+        slot->canvas->SetScale(slot->window->GetScale());   // 最初の描画の前に届くマウスの入力のため
         slot->window->SetUICanvas(slot->canvas.get());
 
         // 描画先：Renderer::Init の後なら今作る（前なら CreateRenderTargets で作る）
@@ -498,6 +510,11 @@ namespace
         {
             window->SetOnActivated([window]() { BringFollowersForward(*window); });
         }
+
+        // 表示スケールの違うモニターへ移った・表示スケールの設定が変わったら、大きさを決め直す。
+        //   Windows が示す大きさは拡大率の比で伸び縮みしただけなので、作業領域に収める処理などをここで行う
+        //   （表示中の中身が大きさを決める場合〔本設定画面〕も ApplySize が任せる）
+        window->SetOnDpiChanged([window](float) { WindowManager::ApplySize(*window); });
         window->SetOnRightClick([window](int x, int y)
         {
             if (g_onRightClick)
@@ -604,8 +621,13 @@ namespace
     // 登録したウィンドウを開く位置（前回閉じた位置。初めてなら定義の位置。どちらも作業領域に収める）
     POINT CalcOpenPosition(const WindowDefinition& definition, const UserWindowState* state)
     {
+        // 開く位置のモニター（前回の位置、初めてならプライマリモニター）の拡大率に合わせた大きさで、位置を決める
+        const bool hasSaved = (state != nullptr && state->hasPosition);
+        float    scale = 1.0f;
+        uint32_t workW = 0, workH = 0;
+        WindowSizeConfig::GetMonitorMetrics(hasSaved ? state->x : 0, hasSaved ? state->y : 0, scale, workW, workH);
         uint32_t width = 0, height = 0;
-        WindowSizeConfig::CalcSize(definition.typeName, width, height);
+        WindowSizeConfig::CalcScaledSize(definition.typeName, scale, workW, workH, width, height);
         const LONG w = static_cast<LONG>(width);
         const LONG h = static_cast<LONG>(height);
 
@@ -620,8 +642,9 @@ namespace
             // 初めて開くとき：プライマリモニターの作業領域の、定義で決めた位置
             RECT work{};
             SystemParametersInfo(SPI_GETWORKAREA, 0, &work, 0);
-            const LONG offsetX = definition.firstOffsetX;
-            const LONG offsetY = definition.firstOffsetY;
+            // ずらし量は 100% のときの値なので、開くモニターの拡大率を掛ける
+            const LONG offsetX = std::lround(static_cast<float>(definition.firstOffsetX) * scale);
+            const LONG offsetY = std::lround(static_cast<float>(definition.firstOffsetY) * scale);
             switch (definition.firstAnchor)
             {
             case WindowAnchor::TopLeft:
@@ -724,6 +747,8 @@ namespace
             hoverGroup->UpdateHover(window.IsCursorOnDrawn(), inside, canvas.IsCapturing());
         }
 
+        // 自前 UI はウィンドウのあるモニターの表示スケールに合わせて拡大する（モニターを移ったら次のフレームから変わる）
+        canvas.SetScale(window.GetScale());
         canvas.Update(static_cast<float>(cursor.x), static_cast<float>(cursor.y), inside,
             static_cast<float>(target.GetWidth()), static_cast<float>(target.GetHeight()));
         canvas.Draw();

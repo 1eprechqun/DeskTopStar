@@ -6,6 +6,8 @@
 //  ・毎フレーム：配置の計算・カーソルが乗っている部品の更新（Update）と描画（Draw）
 //  ・マウスの入力：CWindow から受け取り、部品へ渡す
 //    左ボタンを押した部品は、離すまで入力を受け取り続ける（ボタンから外へずらしてもスライダーを動かせる）
+//  ・表示スケール：部品の配置は 100% のときの値で持ち、描くときに拡大率を掛ける（SetScale）。
+//    Update・マウスの入力・HitTest に渡す位置と大きさは実際のピクセルのままでよい（中で拡大率で割る）
 //
 //  使い方
 //    auto canvas = std::make_unique<UICanvas>();
@@ -38,16 +40,23 @@ public:
         return m_Root.AddChild<T>(std::forward<Args>(args)...);
     }
 
+    // ---- 表示スケール ------------------------------------------------------------------
+    /// 表示の拡大率（100%＝1.0。ウィンドウのあるモニターの表示スケール。WindowManager が毎フレーム合わせる）
+    void  SetScale(float scale) { m_Scale = (scale > 0.0f) ? scale : 1.0f; }
+    float GetScale() const { return m_Scale; }
+    /// 実際のピクセルの値を、部品の座標（100% のときの値）に直す
+    float ToCanvas(float pixels) const { return pixels / m_Scale; }
+
     // ---- 毎フレーム ----------------------------------------------------------------
     /// 配置を計算し、カーソルが乗っている部品を更新する
-    /// @param cursorX, cursorY カーソルの位置（クライアント座標）
+    /// @param cursorX, cursorY カーソルの位置（クライアント座標。実際のピクセル）
     /// @param cursorInside     カーソルがクライアント領域の中にあるか
-    /// @param width, height    クライアント領域の大きさ
+    /// @param width, height    クライアント領域の大きさ（実際のピクセル）
     void Update(float cursorX, float cursorY, bool cursorInside, float width, float height);
     /// すべての部品を描く（UIRenderer::Begin〜End も行う）
     void Draw();
 
-    // ---- マウスの入力（CWindow から呼ばれる。座標はクライアント座標）-------------------
+    // ---- マウスの入力（CWindow から呼ばれる。座標はクライアント座標・実際のピクセル）-------------
     /// 左ボタンを押した。UI の部品の上なら true（このときウィンドウはドラッグしない）
     bool OnMouseDown(float x, float y);
     /// カーソルが動いた
@@ -71,4 +80,5 @@ private:
     UIElement  m_Root;
     UIElement* m_Hovered  = nullptr;   ///< カーソルが乗っている部品
     UIElement* m_Captured = nullptr;   ///< 左ボタンで押している部品（離すまで入力を受け取る）
+    float      m_Scale    = 1.0f;      ///< 表示の拡大率
 };

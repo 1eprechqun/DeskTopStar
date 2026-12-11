@@ -232,6 +232,10 @@ bool UIDebugEditor::BeginAltPress(UICanvas& canvas, float x, float y)
 {
     g_press = AltPress{};
 
+    // 部品の座標（表示スケール 100% のときの値）に直す
+    x = canvas.ToCanvas(x);
+    y = canvas.ToCanvas(y);
+
     UIElement* root = &canvas.GetRoot();
     UIElement* hit  = root->PickTest(x, y);
     if (hit == root)
@@ -264,10 +268,14 @@ bool UIDebugEditor::BeginAltPress(UICanvas& canvas, float x, float y)
 
 void UIDebugEditor::AltMove(float x, float y)
 {
-    if (!g_press.active || g_selected == nullptr)
+    if (!g_press.active || g_selected == nullptr || g_canvas == nullptr)
     {
         return;
     }
+
+    // 部品の座標（表示スケール 100% のときの値）に直す
+    x = g_canvas->ToCanvas(x);
+    y = g_canvas->ToCanvas(y);
 
     const float dx = x - g_press.startX;
     const float dy = y - g_press.startY;

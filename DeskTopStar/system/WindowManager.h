@@ -57,7 +57,7 @@ struct WindowDefinition
     std::basic_string<TCHAR> title;                                    ///< タイトル（タスクバーなどに出る）
     std::string              typeName;                                 ///< 大きさの種類名（WindowSizeConfig に登録した名前）
     WindowAnchor             firstAnchor  = WindowAnchor::Center;      ///< 初めて開くときの位置の基準
-    int                      firstOffsetX = 0;                         ///< 基準からのずらし量（角なら内側へ、中央なら右・下へ）
+    int                      firstOffsetX = 0;                         ///< 基準からのずらし量（角なら内側へ、中央なら右・下へ。表示スケール 100% のときの値）
     int                      firstOffsetY = 0;
     std::function<std::unique_ptr<IWindowContent>()> createContent;   ///< 開くたびに中身を作る（なければ中身なし）
 };

@@ -16,9 +16,10 @@ class UICanvas;
 
 namespace UIDebugEditor
 {
-    /// Alt+左ボタンを押したときに呼ぶ。部品を選んで操作を始めたら true（離すまでマウスを受け取ること）
+    /// Alt+左ボタンを押したときに呼ぶ。部品を選んで操作を始めたら true（離すまでマウスを受け取ること）。
+    /// 位置はクライアント座標（実際のピクセル。中で部品の座標に直す）
     bool BeginAltPress(UICanvas& canvas, float x, float y);
-    /// 押している間にカーソルが動いた（少し動いたら、選んでいる部品のドラッグになる）
+    /// 押している間にカーソルが動いた（少し動いたら、選んでいる部品のドラッグになる。位置は実際のピクセル）
     void AltMove(float x, float y);
     /// 左ボタンを離した（動かさずに離したら、選び方の決まりに従って選び直す）
     void AltRelease(float x, float y);

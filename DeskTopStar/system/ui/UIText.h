@@ -88,7 +88,7 @@ protected:
     void OnCaptureDefaults() override;
 
 private:
-    /// 文字・大きさ・揃え方が変わっていたら、画像を作り直す
+    /// 文字・大きさ・揃え方・表示の拡大率が変わっていたら、画像を作り直す
     void RebuildIfDirty();
 
     std::string m_Text;
@@ -104,8 +104,9 @@ private:
     Align       m_DefaultAlign    = Align::Left;
 
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_Image;   ///< 文字を描いた画像（文字がなければ空）
-    float m_ImageW = 0.0f;   ///< 画像の大きさ（周りの余白込み）
+    float m_ImageW = 0.0f;   ///< 画像の大きさ（周りの余白込み。実際のピクセル）
     float m_ImageH = 0.0f;
-    float m_TextW  = 0.0f;   ///< 文字の部分の大きさ（揃え方の計算に使う）
+    float m_TextW  = 0.0f;   ///< 文字の部分の大きさ（揃え方の計算に使う。100% のときの値）
     float m_TextH  = 0.0f;
+    float m_BuiltScale = 0.0f;   ///< 画像を作ったときの表示の拡大率（変わったら作り直す）
 };

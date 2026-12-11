@@ -100,7 +100,7 @@ public:
 		di.GetKeyBuffer();
 		di.GetMouseState();
 
-		const DWORD now = GetTickCount();
+		const DWORD now = GetTickCount64();
 
 		// ----- キーボード 256 個の状態を一括更新 -----
 		for (int i = 0; i < 256; ++i) {

@@ -1,6 +1,8 @@
 ﻿#include "CWindow.h"
 #include <windowsx.h>   // GET_X_LPARAM / GET_Y_LPARAM
+#include <cmath>        // std::lround
 #include <cstdlib>      // std::abs
+#include <ShellScalingApi.h>   // GetDpiForMonitor
 #include "../system/imgui/imgui.h"
 #include "ui/UICanvas.h"
 #include "DebugConfig.h"
@@ -132,6 +134,13 @@ bool CWindow::Create(HINSTANCE hInst, const WindowDesc& desc)
         return false;
     }
 
+    // 今の DPI（ウィンドウを置いたモニターの表示スケール。DPI 対応を宣言していなければ常に 96）
+    m_Dpi = GetDpiForWindow(hWnd);
+    if (m_Dpi == 0)
+    {
+        m_Dpi = kBaseDpi;
+    }
+
     // WS_EX_LAYERED を付けて生成したので、表示する前に不透明度 100% を指定する（呼ばないと表示されない）
     SetLayeredWindowAttributes(hWnd, 0, 255, LWA_ALPHA);
     m_Layered = true;
@@ -198,9 +207,13 @@ void CWindow::ApplyState()
     // ---- 1. Alt+Tab・タスクバーへの出し方（WS_EX_TOOLWINDOW / WS_EX_APPWINDOW）----
     //   全体モードが変わったときだけ変化する。表示中に付け替えても
     //   タスクバーと Alt+Tab の一覧にすぐ反映されないため「隠す → 変更 → 再表示」で行う。
+    //   隠すと Windows がほかのアプリのウィンドウをアクティブにして前面へ出すので、
+    //   アクティブだったかを覚えておき、最後にアクティブへ戻す
     const LONG_PTR curExStyle = GetWindowLongPtr(m_hWnd, GWL_EXSTYLE);
+    bool wasActive = false;
     if ((curExStyle & kModeExStyleMask) != (wantExStyle & kModeExStyleMask))
     {
+        wasActive = (GetForegroundWindow() == m_hWnd);
         const bool visible = IsWindowVisible(m_hWnd) != FALSE;
         if (visible)
         {
@@ -228,6 +241,14 @@ void CWindow::ApplyState()
                  IsTopmostEffective() ? HWND_TOPMOST : HWND_NOTOPMOST,
                  0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+
+    // ---- 3. 隠す前にアクティブだったなら、アクティブに戻す ----------------------------
+    //   ユーザーが操作していたウィンドウ（全体モードを切り替えたメインウィンドウ）なので、前面に戻してよい。
+    //   メインがアクティブになると、ほかのウィンドウもメインのすぐ後ろへ並び直される（WindowManager）
+    if (wasActive)
+    {
+        SetForegroundWindow(m_hWnd);
+    }
 }
 
 //------------------------------------------------------------------------------
@@ -539,7 +560,8 @@ void CWindow::OnMouseMove(int x, int y)
     if (m_DragState == DragState::Pressed)
     {
         // 少し動くまではドラッグとみなさない
-        if (std::abs(dx) < GetSystemMetrics(SM_CXDRAG) && std::abs(dy) < GetSystemMetrics(SM_CYDRAG))
+        //   （距離はウィンドウのあるモニターの表示スケールに合わせた値。GetSystemMetrics は起動時の表示スケールの値になるため）
+        if (std::abs(dx) < GetSystemMetricsForDpi(SM_CXDRAG, m_Dpi) && std::abs(dy) < GetSystemMetricsForDpi(SM_CYDRAG, m_Dpi))
         {
             return;
         }
@@ -557,6 +579,82 @@ void CWindow::OnMouseMove(int x, int y)
                  m_DragStartWindowPos.y + dy,
                  0, 0,
                  SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+void CWindow::OnDpiChanged(UINT dpi, const RECT& suggested)
+{
+    if (dpi == 0)
+    {
+        dpi = kBaseDpi;
+    }
+    // 自分で先に合わせた（RefreshDpi）後に、Windows から遅れて届いたときは何もしない
+    //   （そのとき Windows が示す大きさは古い DPI から計算したものなので、使うと大きくなりすぎる）
+    if (dpi == m_Dpi)
+    {
+        return;
+    }
+
+    const uint32_t oldDpi = m_Dpi;
+    m_Dpi = dpi;
+
+    // 基本は Windows が示す位置・大きさにする（新しい表示スケールに合わせた大きさで、モニターを行き来し続けない位置）
+    int       x = suggested.left;
+    int       y = suggested.top;
+    const int w = suggested.right - suggested.left;
+    const int h = suggested.bottom - suggested.top;
+
+    // ドラッグで移している最中は、つかんだ点がカーソルの下に残るように位置を決め直す。
+    //   ウィンドウの大きさが拡大率の比で変わるので、つかんだ点のウィンドウ内の位置も同じ比で伸び縮みさせる
+    if (m_DragState == DragState::Dragging && oldDpi != 0)
+    {
+        const double ratio = static_cast<double>(m_Dpi) / static_cast<double>(oldDpi);
+        const int grabX = static_cast<int>(std::lround((m_DragStartCursor.x - m_DragStartWindowPos.x) * ratio));
+        const int grabY = static_cast<int>(std::lround((m_DragStartCursor.y - m_DragStartWindowPos.y) * ratio));
+
+        // 続きのドラッグも同じつかみ位置で動くように、押したときのウィンドウ位置を置き換える
+        m_DragStartWindowPos.x = m_DragStartCursor.x - grabX;
+        m_DragStartWindowPos.y = m_DragStartCursor.y - grabY;
+
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        x = cursor.x - grabX;
+        y = cursor.y - grabY;
+    }
+
+    // 大きさが変わると WM_SIZE が届き、m_Width / m_Height が変わる（描画先は描画の前に合わせる）
+    SetWindowPos(m_hWnd, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+
+    if (m_OnDpiChanged)
+    {
+        m_OnDpiChanged(GetScale());
+    }
+}
+
+void CWindow::RefreshDpi()
+{
+    if (m_hWnd == nullptr)
+    {
+        return;
+    }
+
+    const HMONITOR monitor = MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+    UINT dpiX = kBaseDpi;
+    UINT dpiY = kBaseDpi;
+    if (monitor == nullptr || FAILED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY)) || dpiX == 0 || dpiX == m_Dpi)
+    {
+        return;   // 変わっていない（取れないときも何もしない）
+    }
+
+    // Windows の代わりに、今の大きさを拡大率の比で伸び縮みさせた位置・大きさを示す（上端・横の中心を基準）。
+    //   この後 WindowManager が設定から大きさを決め直すので、ここは目安でよい
+    RECT rc{};
+    GetWindowRect(m_hWnd, &rc);
+    const double ratio   = static_cast<double>(dpiX) / static_cast<double>(m_Dpi);
+    const LONG   w       = static_cast<LONG>(std::lround((rc.right - rc.left) * ratio));
+    const LONG   h       = static_cast<LONG>(std::lround((rc.bottom - rc.top) * ratio));
+    const LONG   centerX = (rc.left + rc.right) / 2;
+    const RECT   suggested{ centerX - w / 2, rc.top, centerX - w / 2 + w, rc.top + h };
+    OnDpiChanged(dpiX, suggested);
 }
 
 void CWindow::OnLButtonUp(int x, int y)
@@ -774,6 +872,17 @@ LRESULT CWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
 
     case WM_RBUTTONUP:
         OnRButtonUp(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+        break;
+
+    case WM_DPICHANGED:
+        // 表示スケールの違うモニターへ移った・表示スケールの設定が変わった（Per-Monitor V2 のときだけ届く）
+        //   wp の上位 16 ビットが新しい DPI（下位と同じ）、lp が Windows の示す位置・大きさ
+        OnDpiChanged(HIWORD(wp), *reinterpret_cast<const RECT*>(lp));
+        return 0;
+
+    case WM_SETTINGCHANGE:   // 表示スケールの設定が変わったとき（WM_DPICHANGED がすぐには届かないことがあるため）
+    case WM_DISPLAYCHANGE:   // 解像度・モニターの構成が変わったとき
+        RefreshDpi();
         break;
 
     case WM_ACTIVATE:

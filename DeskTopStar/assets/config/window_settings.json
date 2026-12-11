@@ -12,11 +12,11 @@
   },
   "windowTypes": {
     "Main": {
-      "keepAspect": true,
-      "maxHeight": 1080,
-      "maxWidth": 960,
-      "minHeight": 360,
-      "minWidth": 320
+      "keepAspect": false,
+      "maxHeight": 750,
+      "maxWidth": 600,
+      "minHeight": 250,
+      "minWidth": 200
     }
   }
 }

@@ -116,6 +116,20 @@ public:
     using ActivatedHandler = std::function<void()>;
     void SetOnActivated(ActivatedHandler handler) { m_OnActivated = std::move(handler); }
 
+    // ---- 表示スケール（高 DPI）----------------------------------------------------
+    /// 表示スケールの違うモニターへ移った・表示スケールの設定が変わったときに呼ばれる処理（WM_DPICHANGED）。
+    /// 呼ばれた時点で、位置・大きさは Windows が示したもの（新しい表示スケールに合わせた値）に変わっている。
+    /// 引数は新しい拡大率（GetScale と同じ）
+    using DpiChangedHandler = std::function<void(float scale)>;
+    void SetOnDpiChanged(DpiChangedHandler handler) { m_OnDpiChanged = std::move(handler); }
+
+    /// 表示スケール 100% のときの DPI
+    static constexpr uint32_t kBaseDpi = 96;
+    /// 今の DPI（96＝100%、120＝125%、144＝150%）。ウィンドウのあるモニターの表示スケールで決まる
+    uint32_t GetDpi()   const { return m_Dpi; }
+    /// 今の拡大率（DPI ÷ 96。100%＝1.0、150%＝1.5）
+    float    GetScale() const { return static_cast<float>(m_Dpi) / static_cast<float>(kBaseDpi); }
+
     // ---- 閉じる ------------------------------------------------------------------
     /// 閉じる操作（Alt+F4 など。WM_CLOSE）を受けたときに呼ばれる処理。
     /// 設定すると、すぐには破棄せずにこの処理へ任せる（WindowManager が破棄を予約する）。
@@ -195,6 +209,13 @@ private:
     /// Debug で ImGui のパネルがマウスを使っているか（そのときはドラッグ・右クリックをしない）
     bool IsImGuiUsingMouse() const;
 
+    /// 表示スケールが変わった（WM_DPICHANGED）。dpi は新しい DPI、suggested は Windows が示す位置・大きさ
+    void OnDpiChanged(UINT dpi, const RECT& suggested);
+    /// ウィンドウのいるモニターの DPI を調べ、変わっていれば WM_DPICHANGED と同じ処理をする。
+    /// 設定アプリで表示スケールを変えたとき、WM_DPICHANGED がすぐには届かないことがあるため
+    /// （次にウィンドウを動かしたときに遅れて届く）、設定が変わった知らせを受けたときに呼ぶ
+    void RefreshDpi();
+
     HWND        m_hWnd     = nullptr;
     std::string m_TypeName;              // 種類名
     uint32_t    m_Width    = 0;
@@ -216,6 +237,8 @@ private:
     RightClickHandler m_OnRightClick;                   // 右クリックされたときの処理
     MouseDownHandler  m_OnMouseDown;                    // マウスのボタンが押されたときの処理
     ActivatedHandler  m_OnActivated;                    // アクティブになったときの処理
+    DpiChangedHandler m_OnDpiChanged;                   // 表示スケールが変わったときの処理
+    uint32_t    m_Dpi               = kBaseDpi;         // 今の DPI（生成時と WM_DPICHANGED で決める）
     CloseHandler m_OnCloseRequested;                    // 閉じる操作を受けたときの処理（ないときはすぐに破棄する）
     UICanvas*   m_UICanvas          = nullptr;          // マウスの入力を渡す自前 UI（持ち主は外側）
     bool        m_UICaptured        = false;            // 自前 UI の部品を左ボタンで押している最中か

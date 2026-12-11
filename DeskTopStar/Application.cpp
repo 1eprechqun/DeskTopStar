@@ -135,6 +135,14 @@ void Application::Run()
  */
 bool Application::InitApp()
 {
+    // 高 DPI 対応：モニターごとの表示スケールに合わせて、自分で実際のピクセル数で描く（Per-Monitor V2）。
+    //   宣言しないと、Windows が 100% の大きさで描いた画像を引き伸ばすので、表示スケールが 100% より大きいモニターでぼやける。
+    //   ウィンドウを作る前に呼ぶ（作った後では変えられない）。失敗したら今まで通り（Windows が引き伸ばす）で動く
+    if (!SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
+    {
+        OutputDebugStringW(L"[Application] SetProcessDpiAwarenessContext failed. The app runs without DPI awareness.\n");
+    }
+
     // 作業フォルダを assets のあるフォルダにする（設定ファイル・画像・シェーダーは作業フォルダからの相対パスで読む）。
     //   見つからなければ作業フォルダは変えない（読み込みに失敗した所で分かる）。
     //   ユーザー用の設定の保存先は exe のフォルダ基準なので、ここでは変わらない

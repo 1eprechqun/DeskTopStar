@@ -169,7 +169,10 @@ void WindowSizeDebugPanel::Draw(CWindow* window)
 
     uint32_t w = 0, h = 0;
     WindowSizeConfig::CalcSize(typeName, w, h);
-    ImGui::Text("Size from setting : %u x %u", w, h);
+    ImGui::Text("Size from setting : %u x %u (100 %%)", w, h);
+    uint32_t sw = 0, sh = 0;
+    WindowSizeConfig::CalcSizeForWindow(*window, sw, sh);
+    ImGui::Text("Size on this monitor : %u x %u (%.0f %%)", sw, sh, window->GetScale() * 100.0f);
 
     // ---- 開発者用の設定ファイル（最小・最大サイズ）----
     //   Save：今の範囲（全種類）をファイルへ書く。Revert：ファイルの値に戻す（ファイルにない種類は初期値）

@@ -5,6 +5,8 @@
 //  ウィンドウの大きさの設定（全体で 1 つ。static）。
 //  ウィンドウの種類（種類名）ごとに、最小・最大サイズと、ユーザーが選んだ大きさ（0〜100%）を持つ。
 //  大きさは最小〜最大の間を割合で決め、上端・横の中心を基準に変える。
+//  最小・最大は表示スケール 100% のときの値で持ち、実際の大きさはウィンドウのあるモニターの
+//  拡大率を掛けて決める（作業領域より大きくなるときは、縦横比を保って作業領域に収める）。
 //
 //  使い方
 //    DeveloperSettings::Load();                              // ファイルの値を先に読む（DeveloperSettings.h）
@@ -68,12 +70,26 @@ public:
     /// 大きさを変える（0〜100% に収める）。ウィンドウへの反映は ApplyTo で行う
     static void SetPercent(const std::string& typeName, float percent);
 
-    /// 範囲と割合から大きさを計算する（横・縦それぞれ 最小 +（最大 − 最小）× 割合）
+    /// 範囲と割合から大きさを計算する（横・縦それぞれ 最小 +（最大 − 最小）× 割合）。表示スケール 100% のときの大きさ
     static void CalcSize(const WindowSizeSpec& spec, float percent, uint32_t& width, uint32_t& height);
-    /// 種類の今の設定から大きさを計算する。範囲を持っていなければ false
+    /// 種類の今の設定から大きさを計算する（表示スケール 100% のときの大きさ）。範囲を持っていなければ false
     static bool CalcSize(const std::string& typeName, uint32_t& width, uint32_t& height);
 
+    /// 100% のときの大きさ（width・height）に拡大率を掛ける。
+    /// maxWidth・maxHeight（作業領域の大きさ。0 なら制限なし）より大きくなるときは、縦横比を保って収める
+    static void ScaleSize(float scale, uint32_t maxWidth, uint32_t maxHeight, uint32_t& width, uint32_t& height);
+    /// 種類の今の設定から、拡大率と作業領域の大きさに合わせた大きさを計算する。範囲を持っていなければ false
+    static bool CalcScaledSize(const std::string& typeName, float scale, uint32_t maxWidth, uint32_t maxHeight,
+                               uint32_t& width, uint32_t& height);
+    /// ウィンドウの種類の今の設定から、ウィンドウのあるモニターの拡大率・作業領域に合わせた大きさを計算する。
+    /// 範囲を持っていなければ false
+    static bool CalcSizeForWindow(const CWindow& window, uint32_t& width, uint32_t& height);
+    /// 画面上の点（スクリーン座標）にあるモニター（なければ一番近いモニター）の拡大率と作業領域の大きさ。
+    /// ウィンドウを作る前に、出す位置のモニターに合わせた大きさを求めるのに使う
+    static void GetMonitorMetrics(int x, int y, float& scale, uint32_t& workWidth, uint32_t& workHeight);
+
     /// ウィンドウの種類の今の設定で、ウィンドウの大きさを変える（上端・横の中心を基準）。
+    /// 大きさはウィンドウのあるモニターの拡大率・作業領域に合わせる（CalcSizeForWindow）。
     /// 種類の範囲を持っていなければ何もせず false
     static bool ApplyTo(CWindow& window);
 

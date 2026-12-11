@@ -92,10 +92,11 @@ namespace
         RECT current{};
         GetWindowRect(window.GetHWnd(), &current);
 
-        // 高さは種類の大きさの設定から決める（ほかから幅を変えられていても、高さは設定の値に戻す）
+        // 高さは種類の大きさの設定から決める（ほかから幅を変えられていても、高さは設定の値に戻す）。
+        //   ウィンドウのあるモニターの拡大率に合わせた大きさ
         uint32_t baseW = 0;
         uint32_t baseH = 0;
-        if (!WindowSizeConfig::CalcSize(window.GetTypeName(), baseW, baseH))
+        if (!WindowSizeConfig::CalcSizeForWindow(window, baseW, baseH))
         {
             baseH = window.GetHeight();
         }
@@ -129,7 +130,8 @@ namespace
 
         uint32_t width  = static_cast<uint32_t>((std::max)(1L, savedW));
         uint32_t height = static_cast<uint32_t>((std::max)(1L, savedH));
-        WindowSizeConfig::CalcSize(window.GetTypeName(), width, height);   // 開いている間に大きさを変えていれば、その大きさ
+        // 開いている間に大きさや表示スケールが変わっていれば、その大きさ
+        WindowSizeConfig::CalcSizeForWindow(window, width, height);
 
         // 大きさが変わっていなければ元の位置のまま。変わっていれば、元の上端・横の中心を基準にする
         LONG x = g_savedRect.left;

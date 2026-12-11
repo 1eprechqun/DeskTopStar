@@ -162,6 +162,11 @@ const char* const* UIText::GetAlignNames()
 
 void UIText::OnDraw()
 {
+    // 表示の拡大率が変わったら（表示スケールの違うモニターへ移したなど）、その大きさで作り直す
+    if (UIRenderer::GetScale() != m_BuiltScale)
+    {
+        m_Dirty = true;
+    }
     RebuildIfDirty();
     if (!m_Image)
     {
@@ -182,8 +187,13 @@ void UIText::OnDraw()
     }
     const float y = rect.CenterY() - m_TextH * 0.5f;
 
+    // 画像は実際のピクセルの大きさで作ってあるので、位置を実際のピクセルで整数にそろえてから、
+    // 部品の座標（100% のときの値）に戻して渡す（UIRenderer がもう一度拡大率を掛けて同じピクセルに描く）
+    const float scale = m_BuiltScale;
+    const float px    = std::round(x * scale) - kPadding;
+    const float py    = std::round(y * scale) - kPadding;
     UIRenderer::DrawImage(m_Image.Get(),
-                          UIRect{ std::round(x) - kPadding, std::round(y) - kPadding, m_ImageW, m_ImageH },
+                          UIRect{ px / scale, py / scale, m_ImageW / scale, m_ImageH / scale },
                           UIStyle::Multiply(m_Color, m_Tint));
 }
 
@@ -198,6 +208,10 @@ void UIText::RebuildIfDirty()
     m_Image.Reset();
     m_ImageW = m_ImageH = 0.0f;
     m_TextW  = m_TextH  = 0.0f;
+
+    // 文字は表示の拡大率を掛けた大きさで描く（実際のピクセルで作るので、拡大してもにじまない）
+    m_BuiltScale = UIRenderer::GetScale();
+    const float fontSize = m_FontSize * m_BuiltScale;
 
     const std::wstring wide = Utf8ToWide(m_Text);
     if (wide.empty())
@@ -218,7 +232,7 @@ void UIText::RebuildIfDirty()
     ComPtr<IDWriteTextFormat> format;
     if (FAILED(dwrite->CreateTextFormat(kFontFamily, nullptr,
             DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-            m_FontSize, kLocale, format.GetAddressOf())))
+            fontSize, kLocale, format.GetAddressOf())))
     {
         std::cerr << "UIText: CreateTextFormat failed." << std::endl;
         return;
@@ -336,6 +350,6 @@ void UIText::RebuildIfDirty()
 
     m_ImageW = static_cast<float>(imageW);
     m_ImageH = static_cast<float>(imageH);
-    m_TextW  = textW;
-    m_TextH  = textH;
+    m_TextW  = textW / m_BuiltScale;   // 揃え方の計算は部品の座標（100% のときの値）で行う
+    m_TextH  = textH / m_BuiltScale;
 }

@@ -5,14 +5,16 @@
 //  自前 UI の描画をまとめたクラス（全ウィンドウで共通。static）。
 //  1 枚の四角形（0〜1 の正方形）を、位置・大きさ・UV・色を変えながら何度も描く。
 //
-//  座標はクライアント座標（ピクセル。左上が原点、右が +x、下が +y）。
+//  座標は表示スケール 100% のときのクライアント座標（左上が原点、右が +x、下が +y）。
+//  描くときに Begin で渡した拡大率を掛け、四辺を実際のピクセルにそろえて描く
+//  （表示スケール 150% なら、32 の大きさの部品は 48 ピクセルで描かれる）。
 //
 //  使い方
 //    UIRenderer::Init();                 // Renderer::Init の後に 1 回
 //    ...
 //    Renderer::Begin(target);
 //    （3D の描画）
-//    UIRenderer::Begin();                // UI 用の設定に切り替える
+//    UIRenderer::Begin(scale);           // UI 用の設定に切り替える（scale：表示の拡大率）
 //    UIRenderer::DrawImage(...);         // UI の描画（UICanvas::Draw がまとめて行う）
 //    UIRenderer::End();                  // 3D 用の設定に戻す
 //    Renderer::End(target);
@@ -32,7 +34,7 @@ struct IDWriteFactory;
 struct IWICImagingFactory;
 
 /**
- * @brief UI の四角形です（クライアント座標・ピクセル）。
+ * @brief UI の四角形です（表示スケール 100% のときのクライアント座標）。
  */
 struct UIRect
 {
@@ -73,8 +75,11 @@ public:
     static IWICImagingFactory* GetWICFactory();
 
     /// UI 用の設定に切り替える（深度なし・半透明合成・裏面も描く・2D の行列）。
-    /// Renderer::Begin〜End の間で、UI を描く前に呼ぶ
-    static void Begin();
+    /// Renderer::Begin〜End の間で、UI を描く前に呼ぶ。
+    /// scale は表示の拡大率（100%＝1.0）。End までの描画は、座標にこれを掛けて描く
+    static void Begin(float scale = 1.0f);
+    /// 今の拡大率（Begin で渡した値。UIText が文字の画像を作る大きさに使う）
+    static float GetScale();
     /// 3D 用の設定（深度あり・半透明合成・裏面は描かない）に戻す
     static void End();
 

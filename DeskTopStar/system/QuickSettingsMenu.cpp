@@ -62,12 +62,14 @@ namespace
     // パネルを置く：右クリックした位置の右下。はみ出すなら左・上に回し、クライアント領域の中に収める
     void PlacePanel(const CWindow& window, UIPanel& panel)
     {
-        const float clientW = static_cast<float>(window.GetWidth());
-        const float clientH = static_cast<float>(window.GetHeight());
+        // 部品の座標は表示スケール 100% のときの値なので、実際のピクセルの値を拡大率で割って合わせる
+        const float scale   = window.GetScale();
+        const float clientW = static_cast<float>(window.GetWidth())  / scale;
+        const float clientH = static_cast<float>(window.GetHeight()) / scale;
         const float panelW  = panel.GetWidth();
         const float panelH  = panel.GetHeight();
-        const float clickX  = static_cast<float>(g_clickPos.x);
-        const float clickY  = static_cast<float>(g_clickPos.y);
+        const float clickX  = static_cast<float>(g_clickPos.x) / scale;
+        const float clickY  = static_cast<float>(g_clickPos.y) / scale;
 
         float x = clickX + kCursorGap;
         float y = clickY + kCursorGap;
@@ -100,7 +102,8 @@ namespace
         GetCursorPos(&cursor);
         ScreenToClient(window.GetHWnd(), &cursor);
         const UIRect rect{ panel.GetOffsetX(), panel.GetOffsetY(), panel.GetWidth(), panel.GetHeight() };
-        return rect.Contains(static_cast<float>(cursor.x), static_cast<float>(cursor.y));
+        const float  scale = window.GetScale();   // 部品の座標（100% のときの値）に直す
+        return rect.Contains(static_cast<float>(cursor.x) / scale, static_cast<float>(cursor.y) / scale);
     }
 }
 

@@ -11,16 +11,17 @@ UICanvas::UICanvas()
 
 void UICanvas::Update(float cursorX, float cursorY, bool cursorInside, float width, float height)
 {
-    m_Root.UpdateLayout(UIRect{ 0.0f, 0.0f, width, height });
+    // 配置は 100% のときの大きさで計算する（描くときに拡大率を掛ける）
+    m_Root.UpdateLayout(UIRect{ 0.0f, 0.0f, ToCanvas(width), ToCanvas(height) });
 
     // 部品が増えた・動いた・表示が変わったときのために、毎フレームも決め直す
     // （クリックを下へ通している間はマウスのメッセージが届かないので、これがないとカーソルが乗ったことが分からない）
-    RefreshHover(cursorX, cursorY, cursorInside);
+    RefreshHover(ToCanvas(cursorX), ToCanvas(cursorY), cursorInside);
 }
 
 void UICanvas::Draw()
 {
-    UIRenderer::Begin();
+    UIRenderer::Begin(m_Scale);
     m_Root.Draw();
 #if USE_DEBUG_UI
     UIDebugEditor::DrawSelection(*this);   // Debug：選択中の部品の枠（一番手前に描く）
@@ -30,6 +31,8 @@ void UICanvas::Draw()
 
 bool UICanvas::OnMouseDown(float x, float y)
 {
+    x = ToCanvas(x);
+    y = ToCanvas(y);
     UIElement* hit = m_Root.HitTest(x, y);
     if (hit == nullptr)
     {
@@ -49,6 +52,8 @@ bool UICanvas::OnMouseDown(float x, float y)
 
 void UICanvas::OnMouseMove(float x, float y)
 {
+    x = ToCanvas(x);
+    y = ToCanvas(y);
     if (m_Captured != nullptr)
     {
         m_Captured->OnMouseMove(x, y);
@@ -62,6 +67,8 @@ void UICanvas::OnMouseUp(float x, float y)
     {
         return;
     }
+    x = ToCanvas(x);
+    y = ToCanvas(y);
 
     // 先に押している状態を解いてから知らせる（知らせた先で部品の表示が変わっても困らないように）
     UIElement* element = m_Captured;
@@ -90,7 +97,7 @@ void UICanvas::CancelCapture()
 
 bool UICanvas::HitTest(float x, float y)
 {
-    return m_Root.HitTest(x, y) != nullptr;
+    return m_Root.HitTest(ToCanvas(x), ToCanvas(y)) != nullptr;
 }
 
 void UICanvas::SetHovered(UIElement* element)

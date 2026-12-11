@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <vector>
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include "../renderer.h"
 #include "../CRenderTarget.h"
@@ -44,6 +45,7 @@ namespace
     };
 
     std::unique_ptr<UIResources> g_resources;
+    float g_scale = 1.0f;   ///< 表示の拡大率（Begin で決める）
     bool g_comInitialized = false;   ///< Init で COM を初期化した（Dispose で終了する）
 
     /// 文字の画像を作るための Direct2D・DirectWrite・WIC を作る（失敗しても UI のほかの描画は続ける）
@@ -148,8 +150,10 @@ IWICImagingFactory* UIRenderer::GetWICFactory()
     return g_resources ? g_resources->wicFactory.Get() : nullptr;
 }
 
-void UIRenderer::Begin()
+void UIRenderer::Begin(float scale)
 {
+    g_scale = (scale > 0.0f) ? scale : 1.0f;
+
     if (!g_resources)
     {
         return;
@@ -178,6 +182,11 @@ void UIRenderer::Begin()
     g_resources->shader.SetGPU();
     g_resources->vertexBuffer.SetGPU();
     g_resources->indexBuffer.SetGPU();
+}
+
+float UIRenderer::GetScale()
+{
+    return g_scale;
 }
 
 void UIRenderer::End()
@@ -313,9 +322,20 @@ void UIRenderer::DrawQuad(const UIRect& rect, const UIRect& uv, const Color& col
         g_resources->currentUV = uv;
     }
 
-    // 0〜1 の正方形を、大きさ (w, h) に伸ばして (x, y) へ動かす
-    Matrix4x4 world = Matrix4x4::CreateScale(rect.w, rect.h, 1.0f)
-                    * Matrix4x4::CreateTranslation(rect.x, rect.y, 0.0f);
+    // 部品の座標（100% のときの値）に拡大率を掛け、四辺を整数のピクセルにそろえる
+    //   （画像の画素と画面の画素がずれるとにじむため。隣り合う四角形は同じ辺の値から丸めるので隙間はできない）
+    const float left   = std::round(rect.x        * g_scale);
+    const float top    = std::round(rect.y        * g_scale);
+    const float right  = std::round(rect.Right()  * g_scale);
+    const float bottom = std::round(rect.Bottom() * g_scale);
+    if (right <= left || bottom <= top)
+    {
+        return;   // 1 ピクセルに満たない
+    }
+
+    // 0〜1 の正方形を、大きさに伸ばして左上へ動かす
+    Matrix4x4 world = Matrix4x4::CreateScale(right - left, bottom - top, 1.0f)
+                    * Matrix4x4::CreateTranslation(left, top, 0.0f);
     Renderer::SetWorldMatrix(&world);
 
     // 色はマテリアルで渡す（テクスチャなしなら色そのまま、ありなら画像の色 × 色）
