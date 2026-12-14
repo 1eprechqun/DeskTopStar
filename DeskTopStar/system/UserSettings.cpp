@@ -17,7 +17,7 @@ namespace
     constexpr const char* kTopmostName    = "Topmost";    // 全体モードの保存名：最前面モード
     constexpr const char* kWindowedName   = "Windowed";   // 全体モードの保存名：ウィンドウモード
     constexpr const char* kWindowsKey     = "windows";
-    constexpr const char* kAppFolderName  = "DeskTopStar";     // AppData の下に作るフォルダ
+    constexpr const char* kAppFolderName  = "TerraStar";     // AppData の下に作るフォルダ
     constexpr const char* kPortableFolder = "UserData";        // exe の横に作るフォルダ
     constexpr const char* kFileName       = "settings.json";
 

@@ -20,7 +20,7 @@
 //-----------------------------------------------------------------------------
 // Constant Values.
 //-----------------------------------------------------------------------------
-constexpr auto WindowName = TEXT("2026 GM31 ひな形window");        //!< メインウィンドウ名。
+constexpr auto WindowName = TEXT("TerraStar");        //!< メインウィンドウ名。
 
 //-----------------------------------------------------------------------------
 // Class Static
@@ -69,7 +69,7 @@ namespace
         const std::wstring message =
             L"予期しないエラーが起きたため、終了します。\n\n理由：" + reason;
         OutputDebugStringW((L"[Application] " + message + L"\n").c_str());
-        MessageBoxW(nullptr, message.c_str(), L"DeskTopStar", MB_OK | MB_ICONERROR | MB_TOPMOST);
+        MessageBoxW(nullptr, message.c_str(), L"TerraStar", MB_OK | MB_ICONERROR | MB_TOPMOST);
     }
 }
 
@@ -294,7 +294,7 @@ void Application::MainLoop()
             MessageBoxW(nullptr,
                 L"描画デバイスが失われたため、終了します。\n"
                 L"（グラフィックドライバーの更新や GPU のリセットなどで起きます）",
-                L"DeskTopStar", MB_OK | MB_ICONERROR | MB_TOPMOST);
+                L"TerraStar", MB_OK | MB_ICONERROR | MB_TOPMOST);
             break;
         }
     }

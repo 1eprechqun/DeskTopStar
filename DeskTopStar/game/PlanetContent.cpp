@@ -16,10 +16,10 @@ namespace
     {
         Vector3 cameraPosition { 31.0f, 3.0f, -377.0f };
         float   planetRadius   = 100.0f;
-        float   axisTilt       = -54.5f;   // 自転の軸の傾き [deg]（Z 軸まわり）。
-        float   spinSpeed      = 6.0f;     // 自転の角速度 [deg/s]。
-        float   orbitSpeed     = -6.0f;    // 公転の角速度 [deg/s]。恒星の方位を回して表す。
-        float   sunElevation   = -19.0f;   // 恒星の仰角 [deg]。
+        float   axisTilt       = -23.0f;   // 自転の軸の傾き [deg]（Z 軸まわり）。
+        float   spinSpeed      = 7.0f;     // 自転の角速度 [deg/s]。
+        float   orbitSpeed     = -7.0f;    // 公転の角速度 [deg/s]。恒星の方位を回して表す。
+        float   sunElevation   = -23.0f;   // 恒星の仰角 [deg]。
         float   lightIntensity = 1.5f;
         float   ambient        = 0.10f;
     };

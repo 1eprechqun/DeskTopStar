@@ -60,7 +60,7 @@ bool AudioEngine::Init()
 
 void AudioEngine::Dispose()
 {
-    // 作った順と逆の順に解放する。
+    // 解放
     if (g_master != nullptr)
     {
         g_master->DestroyVoice();
