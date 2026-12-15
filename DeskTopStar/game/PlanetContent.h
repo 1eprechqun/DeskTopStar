@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include "Planet.h"
+#include "SpaceBackground.h"
 #include "../system/IWindowContent.h"
 #include "../system/camera.h"
 
@@ -28,6 +29,8 @@ public:
     const char* GetContentName() const override { return "Planet"; }
 
 private:
-    Camera m_Camera;
-    Planet m_Planet;
+    Camera          m_Camera;
+    Planet          m_Planet;
+    SpaceBackground m_Background;         // 後ろに敷く星空。
+    CWindow*        m_Window = nullptr;   // 表示しているウィンドウ（表示スケールを読むため）。OnAttach〜OnDetach の間だけ持つ。
 };

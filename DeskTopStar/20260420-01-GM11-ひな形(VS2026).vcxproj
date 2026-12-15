@@ -150,6 +150,13 @@
     <ClInclude Include="game\TitleScreen.h" />
     <ClInclude Include="game\GameRender.h" />
     <ClInclude Include="game\Planet.h" />
+    <ClInclude Include="game\Sun.h" />
+    <ClInclude Include="game\PlanetMotion.h" />
+    <ClInclude Include="game\SpaceBackground.h" />
+    <ClInclude Include="game\PlanetMesh.h" />
+    <ClInclude Include="game\Curve.h" />
+    <ClInclude Include="game\CurveEditor.h" />
+    <ClInclude Include="game\PlanetSettings.h" />
     <ClInclude Include="game\GameNavigation.h" />
     <ClInclude Include="game\StationContent.h" />
     <ClInclude Include="game\PlanetContent.h" />
@@ -265,6 +272,13 @@
     <ClCompile Include="game\TitleScreen.cpp" />
     <ClCompile Include="game\GameRender.cpp" />
     <ClCompile Include="game\Planet.cpp" />
+    <ClCompile Include="game\Sun.cpp" />
+    <ClCompile Include="game\PlanetMotion.cpp" />
+    <ClCompile Include="game\SpaceBackground.cpp" />
+    <ClCompile Include="game\PlanetMesh.cpp" />
+    <ClCompile Include="game\Curve.cpp" />
+    <ClCompile Include="game\CurveEditor.cpp" />
+    <ClCompile Include="game\PlanetSettings.cpp" />
     <ClCompile Include="game\GameNavigation.cpp" />
     <ClCompile Include="game\StationContent.cpp" />
     <ClCompile Include="game\PlanetContent.cpp" />

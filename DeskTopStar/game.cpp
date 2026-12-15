@@ -21,6 +21,8 @@
 #include	"game/GameNavigation.h"
 #include	"game/ModelCache.h"
 #include	"game/GameAssets.h"
+#include	"game/PlanetSettings.h"
+#include	"game/PlanetMotion.h"
 #include	"system/audio/AudioEngine.h"
 
 namespace
@@ -98,6 +100,7 @@ namespace
 			return;
 		}
 		ModelCache::Preload(GameModels::kStation);
+		ModelCache::Preload(GameModels::kTree);
 	}
 
 	// 右上のボタンの表示を、今の画面に合わせる（タイトル画面の間は閉じるボタンだけ）
@@ -138,6 +141,9 @@ void gameinit()
 	}
 	// 音の初期化（失敗しても音が鳴らないだけで、ゲームは続ける）
 	AudioEngine::Init();
+
+	// 自分の星の開発者用の設定（木の量のカーブ）を読み込む（ファイルがなければ初期値のまま）
+	PlanetSettings::Load();
 
 	CWindow*  mainWindow = Application::GetMainWindow();
 	UICanvas* mainCanvas = WindowManager::GetCanvas(mainWindow);
@@ -192,6 +198,9 @@ void gameupdate(uint64_t deltatime)
 
 	// 確認用の UIElement を、ウィンドウの実際の状態に合わせる（Debug のみ）
 	GameDebug::Update();
+
+	// 自分の星の自転と公転を進める（どの画面を出していても同じように進むよう、ここで 1 回だけ）
+	PlanetMotion::Update(deltatime);
 
 	// 全ウィンドウの IWindowContent の更新（予約した IWindowContent の入れ替えもここで行う）
 	WindowManager::Update(deltatime);

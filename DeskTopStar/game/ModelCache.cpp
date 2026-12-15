@@ -55,6 +55,8 @@ std::shared_ptr<const CachedModel> ModelCache::Get(const std::string& path, std:
             maximum = Vector3((std::max)(maximum.x, v.Position.x), (std::max)(maximum.y, v.Position.y), (std::max)(maximum.z, v.Position.z));
         }
         const Vector3 size = maximum - minimum;
+        model->boundsMin = minimum;
+        model->boundsMax = maximum;
         model->center = (minimum + maximum) * 0.5f;
         model->extent = (std::max)({ size.x, size.y, size.z });
     }

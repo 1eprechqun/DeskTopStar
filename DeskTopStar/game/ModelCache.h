@@ -35,6 +35,8 @@ struct CachedModel
 
     std::unique_ptr<CGmdlMesh>         mesh;
     std::unique_ptr<CGmdlMeshRenderer> renderer;
+    Vector3 boundsMin{};       ///< AABB の最小の角（モデルの座標）。
+    Vector3 boundsMax{};       ///< AABB の最大の角（モデルの座標）。
     Vector3 center{};          ///< AABB の中心（モデルの座標）。
     float   extent = 1.0f;     ///< AABB の一番長い辺の長さ（モデルの座標）。
 

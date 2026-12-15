@@ -39,6 +39,11 @@ namespace
     constexpr float kBackW       = 96.0f;
     constexpr float kBackH       = UIStyle::kButtonSize;
 
+    // 全部の UIElement が収まる大きさ（表示スケール 100% のとき）。ウィンドウがこれより小さいときは UI 全体を縮める。
+    //   幅：項目名 → ボタン → 状態の文字 → 右の余白。高さ：5 行目の下端 → 間 → 戻るボタン → 下の余白。
+    constexpr float kDesignW     = kControlX + UIStyle::kButtonSize + kStateGap + kStateW + kPadding;
+    constexpr float kDesignH     = kRowTop + kRowStep * 4.0f + kRowH + 8.0f + kBackH + kPadding;
+
     /// 画面の背景の色（下の表示が透けすぎないように、簡易設定 UI のパネルより濃くする）
     const Color kScreenColor = Color(0.10f, 0.10f, 0.14f, 0.92f);
 
@@ -221,6 +226,15 @@ namespace
         {
             FitToScreen(window);
             return true;
+        }
+
+        /// ウィンドウが全部の UIElement の入る大きさより小さいときは、足りない向きに合わせて UI 全体を縮める（大きくはしない）
+        float GetUIZoom(const CWindow& window) const override
+        {
+            const float scale = window.GetScale();
+            const float zoomW = static_cast<float>(window.GetWidth())  / (kDesignW * scale);
+            const float zoomH = static_cast<float>(window.GetHeight()) / (kDesignH * scale);
+            return (std::max)(0.1f, (std::min)({ 1.0f, zoomW, zoomH }));   // ウィンドウがとても小さくても 0 にはしない
         }
 
         void Draw(uint64_t /*deltaTime*/) override {}

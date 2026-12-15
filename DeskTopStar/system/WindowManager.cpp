@@ -732,7 +732,9 @@ namespace
 
     // UICanvas の配置・カーソルの判定を行って描く（IWindowContent の描画の後、デバッグ UI の前に呼ぶ）
     //   hoverGroup があれば、カーソルの位置に合わせて出し入れする
-    void UpdateAndDrawUI(const CWindow& window, const CRenderTarget& target, UICanvas& canvas, UIHoverGroup* hoverGroup)
+    //   content は表示中の IWindowContent（UI を縮めたいかを聞く。ないときは nullptr）
+    void UpdateAndDrawUI(const CWindow& window, const CRenderTarget& target, UICanvas& canvas, UIHoverGroup* hoverGroup,
+                         const IWindowContent* content)
     {
         // カーソルの位置は今の位置を使う（読み戻しの結果を待たない）
         POINT cursor{};
@@ -747,8 +749,10 @@ namespace
             hoverGroup->UpdateHover(window.IsCursorOnDrawn(), inside, canvas.IsCapturing());
         }
 
-        // UICanvas はウィンドウのあるモニターの表示スケールに合わせて拡大する（モニターを移ったら次のフレームから変わる）
-        canvas.SetScale(window.GetScale());
+        // UICanvas はウィンドウのあるモニターの表示スケールに合わせて拡大する（モニターを移ったら次のフレームから変わる）。
+        // 表示中の IWindowContent が UI を縮めたいとき（本設定画面が小さいときなど）は、その縮小率も掛ける。
+        const float zoom = (content != nullptr) ? content->GetUIZoom(window) : 1.0f;
+        canvas.SetScale(window.GetScale() * zoom);
         canvas.Update(static_cast<float>(cursor.x), static_cast<float>(cursor.y), inside,
             static_cast<float>(target.GetWidth()), static_cast<float>(target.GetHeight()));
         canvas.Draw();
@@ -1219,7 +1223,7 @@ void WindowManager::Draw(uint64_t deltaTime)
         // UICanvas の描画（IWindowContent の上、デバッグ UI の下に重ねる）
         if (slot.canvas)
         {
-            UpdateAndDrawUI(window, *slot.target, *slot.canvas, slot.hoverGroup);
+            UpdateAndDrawUI(window, *slot.target, *slot.canvas, slot.hoverGroup, slot.Top());
         }
 
         // デバッグ UI の描画（ImGui を扱うウィンドウだけ。Release では何もしない）

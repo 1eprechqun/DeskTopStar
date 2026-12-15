@@ -41,6 +41,10 @@ public:
     /// false を返すと、今まで通り種類の大きさの設定（WindowSizeConfig）で決める
     virtual bool ApplyWindowSize(CWindow& /*window*/) { return false; }
 
+    /// UICanvas の拡大率に掛ける縮小率（表示中の IWindowContent だけ呼ばれる。1 で表示スケールのまま）。
+    /// ウィンドウが小さいときに UI 全体を縮めて収めたい IWindowContent だけ、1 未満を返す。
+    virtual float GetUIZoom(const CWindow& /*window*/) const { return 1.0f; }
+
     /// IWindowContent の名前（Debug の表示用）
     virtual const char* GetContentName() const = 0;
 };

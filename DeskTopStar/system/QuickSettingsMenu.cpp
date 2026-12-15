@@ -59,11 +59,18 @@ namespace
         return (it != g_menus.end()) ? &it->second : nullptr;
     }
 
+    // UICanvas の今の拡大率（表示スケール × 表示中の IWindowContent の縮小率）。UICanvas がなければ表示スケール
+    float GetCanvasScale(const CWindow& window)
+    {
+        const UICanvas* canvas = window.GetUICanvas();
+        return (canvas != nullptr) ? canvas->GetScale() : window.GetScale();
+    }
+
     // パネルを置く：右クリックした位置の右下。はみ出すなら左・上に回し、クライアント領域の中に収める
     void PlacePanel(const CWindow& window, UIPanel& panel)
     {
-        // UIElement の座標は表示スケール 100% のときの値なので、実際のピクセルの値を拡大率で割って合わせる
-        const float scale   = window.GetScale();
+        // UIElement の座標は表示スケール 100% のときの値なので、実際のピクセルの値を UICanvas の拡大率で割って合わせる
+        const float scale   = GetCanvasScale(window);
         const float clientW = static_cast<float>(window.GetWidth())  / scale;
         const float clientH = static_cast<float>(window.GetHeight()) / scale;
         const float panelW  = panel.GetWidth();
@@ -102,7 +109,7 @@ namespace
         GetCursorPos(&cursor);
         ScreenToClient(window.GetHWnd(), &cursor);
         const UIRect rect{ panel.GetOffsetX(), panel.GetOffsetY(), panel.GetWidth(), panel.GetHeight() };
-        const float  scale = window.GetScale();   // UIElement の座標（100% のときの値）に直す
+        const float  scale = GetCanvasScale(window);   // UIElement の座標（100% のときの値）に直す
         return rect.Contains(static_cast<float>(cursor.x) / scale, static_cast<float>(cursor.y) / scale);
     }
 }
