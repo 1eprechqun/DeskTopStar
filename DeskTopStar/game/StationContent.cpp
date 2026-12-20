@@ -7,6 +7,9 @@
 #include "GameNavigation.h"
 #include "../system/CWindow.h"
 #include "PlanetMotion.h"
+#include "SaveData.h"
+#include "PlanetSaveData.h"
+#include "GameMaster.h"
 #include "../system/renderer.h"
 #include "../system/CShader.h"
 #include "../system/CGmdlMeshRenderer.h"
@@ -52,7 +55,7 @@ void StationContent::OnAttach(CWindow& window)
     m_Window = &window;
     m_Camera.Init();
     m_Env.Init();
-    m_Planet.Init(Planet::GetSharedTerrain());
+    m_Planet.Init();
     m_Sun.Init();
     m_Background.Init(GameTextures::kSpaceBackground);
 
@@ -89,7 +92,7 @@ void StationContent::Update(uint64_t deltaTime)
     // 自転と公転の角度は game.cpp で PlanetMotion::Update が進める。
     const float seconds = (std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f);
 
-    m_Planet.Update(seconds);   // テラフォーミングの進み具合を目標へ近づける
+    m_Planet.Update(seconds);   // 星の中身（PlanetSurface）の変化を頂点バッファへ反映する
 }
 
 void StationContent::Draw(uint64_t /*deltaTime*/)
@@ -213,5 +216,8 @@ void StationContent::DrawDebugUI()
     ImGui::End();
 
     PlanetMotion::DrawDebugUI();   // 自転・公転の速さと角度（自分の星の画面と共有）
+    SaveData::DrawDebugUI();       // セーブの保存先・自動保存までの時間・今すぐ保存
+    PlanetSaveData::DrawDebugUI(); // 同じパネルに、新しい星で始め直すボタン
+    GameMaster::DrawDebugUI();     // マスターデータ（星・素材・星系・ロケットの値）
     m_Planet.DrawDebugUI();
 }

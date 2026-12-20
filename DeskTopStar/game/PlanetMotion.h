@@ -36,13 +36,20 @@ namespace PlanetMotion
     /// 共有している自転と公転の値。
     PlanetMotionSettings& GetSettings();
 
-    /// 自転と公転の角度を進める。deltaTime は [us]。
+    /// 自転と公転の角度を進める。deltaTime は [us]（1 フレームが長くかかったときに飛ばないよう、0.1 秒までに抑える）。
     void Update(uint64_t deltaTime);
+    /// 自転と公転の角度を seconds 秒ぶん進める（閉じていた間の進み・Debug 用。上限なし）。
+    void Advance(float seconds);
 
     /// 自転の角度 [deg]（0〜360）。
     float GetSpinAngle();
     /// 公転の角度 [deg]（0〜360）。
     float GetOrbitAngle();
+    /// 角度を変える（セーブから読んだとき用。0〜360 に収める）。
+    void SetSpinAngle(float degrees);
+    void SetOrbitAngle(float degrees);
+    /// 角度を初めの値に戻す（新しい星にするとき用。速さ・傾きは変えない）。
+    void ResetAngles();
 
     /// 星の向き（半径 1 の星のメッシュ → 公転の座標）の回転。自転してから軸を傾ける。
     Matrix4x4 GetBodyRotation();

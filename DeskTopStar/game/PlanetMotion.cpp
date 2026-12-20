@@ -32,7 +32,11 @@ PlanetMotionSettings& PlanetMotion::GetSettings()
 void PlanetMotion::Update(uint64_t deltaTime)
 {
     // deltaTime は [us]。読み込みなどで 1 フレームが長くかかったときに角度が飛ばないよう、0.1 秒までに抑える。
-    const float seconds = (std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f);
+    Advance((std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f));
+}
+
+void PlanetMotion::Advance(float seconds)
+{
     g_spinAngle  = WrapDegrees(g_spinAngle  + g_settings.spinSpeed  * seconds);
     g_orbitAngle = WrapDegrees(g_orbitAngle + g_settings.orbitSpeed * seconds);
 }
@@ -45,6 +49,22 @@ float PlanetMotion::GetSpinAngle()
 float PlanetMotion::GetOrbitAngle()
 {
     return g_orbitAngle;
+}
+
+void PlanetMotion::SetSpinAngle(float degrees)
+{
+    g_spinAngle = WrapDegrees(degrees);
+}
+
+void PlanetMotion::SetOrbitAngle(float degrees)
+{
+    g_orbitAngle = WrapDegrees(degrees);
+}
+
+void PlanetMotion::ResetAngles()
+{
+    g_spinAngle  = kStartSpinAngle;
+    g_orbitAngle = kStartOrbitAngle;
 }
 
 Matrix4x4 PlanetMotion::GetBodyRotation()

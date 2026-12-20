@@ -2,34 +2,23 @@
 //==============================================================================
 // Planet.h
 //
-//  自分の星の描画。
-//  ・形は icosphere（PlanetMesh）。頂点の向きをパーリンノイズ（fBm）に入れて、地形の高さを決める。
-//  ・起伏用と色用で、重ねるノイズの枚数（オクターブ）を分ける。
-//      起伏：粗い成分だけ（初期値 3 枚）。細かい成分で 1 つの頂点だけが持ち上がって尖るのを防ぐ。
-//      色　：細かい成分まで（初期値 5 枚）。模様に変化を出す。
-//  ・どちらの高さも、隣の頂点の平均へ近づける処理（ならし）をかけてから使う。
-//  ・土の色は高さで 4 段階（暗い土・土・明るい土・乾いた土）に分ける。
-//  ・テラフォーミングの進み具合（PlanetGrowth：水・緑・木。それぞれ 0〜1）を見た目に反映する。
-//      水：起伏の低い所から順にたまる（1 で星の 6 割）。水の下の頂点は水面の高さまで平らにする。
-//      緑：陸の高い所から順に、土が緑に変わる。
-//      木：緑の頂点からシードで決めた順に選んで立てる（1 で kMaxTrees 本）。
-//          高さ（色用の高さ）ごとの生えやすさを木の量のカーブ（GetSharedTreeCurve）で決める。
-//          頂点ごとの乱数は地形を作るときに 1 回だけ求めて取っておき、「乱数 < カーブの値」の頂点だけを候補にする。
-//          候補の一覧は、地形を作ったときとカーブを変えたときだけ作り直す。
-//          新しく生えた木は大きさ 0 から kTreeGrowSeconds 秒かけて最大まで大きくなる（ease-out）。
-//          木が減るときはすぐに消す。画面を開いたとき（Init）に立っている木は、最大の大きさで出す。
-//    表示する値は目標の値へゆっくり近づけ、変わったときだけ頂点バッファ（位置・色・法線）を書き換える。
+//  自分の星の描画（画面ごとに 1 つ）。
+//  ・地形・進み具合・木の一覧の計算は、全体で 1 つの PlanetSurface が行う。Planet はその結果を描くだけにする。
+//    PlanetSurface が頂点を計算し直したら（GetRevision が増えたら）、頂点バッファへ書き写す。
+//    地形を作り直したら（GetBuildRevision が増えたら）、頂点の数が変わることがあるので頂点バッファを作り直す。
+//  ・地面：頂点カラーと頂点ライティングで描く（色・位置・法線は PlanetSurface が決める）。
+//  ・木：PlanetSurface の木の一覧の頂点に、星の外向きを上にして立てる（PBR）。
+//        育ち具合（0〜1）から大きさを決める（最初に速く伸び、最後はゆっくり止まる ease-out）。
 //  ・輪郭の光（リムライト）：恒星が星の向こう側にあり、輪郭から光が漏れ出る位置関係のときだけ付ける。
 //    星より少し大きい球（シェル）を、深度テストを切って加算合成で描き、その後に星の本体で真ん中を上書きする。
 //    シェルの頂点の明るさは毎フレーム CPU で求める（輪郭に近いほど明るく、外へ向かって弱く、恒星の側ほど強く）。
-//  ・地形の値（PlanetTerrain）と進み具合の目標（PlanetGrowth）は全体で共有する
-//    （GetSharedTerrain・GetSharedGrowth）。自分の星の画面とステーションの背景で同じ星にするため。
-//    Debug の ImGui パネル「Planet Terrain」で変えられる（保存はしない）。
+//  ・地形の値（PlanetTerrain）・進み具合の目標（PlanetGrowth）・木の量のカーブ・輪郭の光の値は全体で共有する
+//    （GetSharedTerrain など）。Debug の ImGui パネル「Planet Terrain」で変えられる。
 //
 //  使い方
 //    Planet planet;
-//    planet.Init(Planet::GetSharedTerrain());
-//    planet.Update(seconds);          // 進み具合を目標へ近づける
+//    planet.Init();                   // PlanetSurface がまだ地形を作っていなければ、共有の地形の値で作る
+//    planet.Update(seconds);          // PlanetSurface の変化を頂点バッファへ反映する
 //    planet.Draw(world, camera, Sun::GetSharedLook().color);   // 大きさ（半径）・回転・位置は world 行列で渡す。camera は木（PBR）に使う
 //==============================================================================
 
@@ -44,11 +33,12 @@ class CMeshRenderer;
 class CMaterial;
 class CEnvironmentCube;
 class Camera;
+class PlanetSurface;
 
 /// 地形の作り方の値。
 struct PlanetTerrain
 {
-    uint32_t seed          = 20261214;   ///< シード（同じ値なら同じ地形になる）。セーブデータを作るときにプレイヤーごとの値にする。
+    uint32_t seed          = 20261214;   ///< シード（同じ値なら同じ地形になる）。ゲームではセーブの値か、新しく始めるときのランダムな値を使う。
     int      subdivision   = 5;          ///< icosphere の分割回数（5 で頂点 10,242）。
     float    frequency     = 1.6f;       ///< ノイズの細かさ（大きいほど模様が小さくなる）。
     int      shapeOctaves  = 3;          ///< 起伏に使うノイズの枚数。
@@ -73,7 +63,7 @@ struct PlanetRimLight
 struct PlanetGrowth
 {
     float water = 0.0f;   ///< 水（1 で星の 6 割が海）。
-    float green = 0.0f;   ///< 緑（陸のうち緑になった割合）。
+    float green = 0.0f;   ///< 緑（星全体のうち、色用の高い方から緑にする割合。水の下は水の色）。
     float trees = 0.0f;   ///< 木（1 で Planet::kMaxTrees 本）。
 };
 
@@ -99,23 +89,25 @@ public:
 
     /// 全体で共有する地形の値（自分の星の画面とステーションの背景で同じ星にするため）。
     static PlanetTerrain& GetSharedTerrain();
-    /// 全体で共有する進み具合の目標。表示はこの値へゆっくり近づく。
+    /// 全体で共有する進み具合の目標。今の進み具合（PlanetSurface）はこの値へゆっくり近づく。
     static PlanetGrowth& GetSharedGrowth();
     /// 全体で共有する木の量のカーブ（横軸：色用の高さ 0〜1、縦軸：木の生えやすさ 0〜1）。
     static Curve& GetSharedTreeCurve();
-    /// 木の量のカーブを変えたときに呼ぶ（各 Planet が次の Update で木の候補を作り直す）。
+    /// 木の量のカーブを変えたときに呼ぶ（PlanetSurface が次の Update で木の候補を作り直す）。
     static void NotifyTreeCurveChanged();
+    /// 木の量のカーブの版（NotifyTreeCurveChanged のたびに増える）。
+    static int GetTreeCurveRevision();
     /// 全体で共有する輪郭の光の値。
     static PlanetRimLight& GetSharedRimLight();
 
-    /// 地形を作り、頂点バッファ・マテリアルを作る。Renderer::Init の後に呼ぶこと。
-    void Init(const PlanetTerrain& terrain);
-    /// 地形の値を変えて作り直す。
-    void Rebuild(const PlanetTerrain& terrain);
+    /// 頂点バッファ・マテリアルを作る。Renderer::Init の後に呼ぶこと。
+    /// PlanetSurface がまだ地形を作っていなければ、共有の地形の値で作る。
+    void Init();
     /// GPU のリソースを解放する。デストラクタからも呼ばれる。
     void Dispose();
 
-    /// 表示している進み具合を、目標へ近づける（変わったら頂点バッファと木の置き場所を作り直す）。
+    /// PlanetSurface の変化（頂点の計算し直し・地形の作り直し）を頂点バッファへ反映する。
+    /// 進み具合を進めるのは PlanetSurface::Update（game.cpp）なので、seconds は使わない。
     void Update(float seconds);
 
     /// 描く（輪郭の光 → 地面 → 木）。平行光源は先に GameRender::ApplySunLight で設定しておくこと
@@ -124,54 +116,25 @@ public:
     /// sunColor は恒星の色（輪郭の光の色に使う）。
     void Draw(const Matrix4x4& world, const Camera& camera, const Color& sunColor);
 
-    /// Debug の ImGui パネル「Planet Terrain」（共有の地形の値を変えて、この星を作り直す）。
+    /// Debug の ImGui パネル「Planet Terrain」（共有の値を変えて、PlanetSurface で作り直す）。
     void DrawDebugUI();
 
-    /// 頂点の数。
-    size_t GetVertexCount() const { return m_ShapeHeights.size(); }
-    /// 頂点の向き（半径 1 の球面上の位置）。
-    const Vector3& GetDirection(size_t vertex) const;
-    /// 頂点の起伏の高さ（-1〜1）。
-    float GetShapeHeight(size_t vertex) const { return m_ShapeHeights[vertex]; }
-    /// 頂点の色用の高さ（0〜1。星全体の一番低い所が 0、一番高い所が 1）。
-    float GetColorHeight(size_t vertex) const { return m_ColorHeights[vertex]; }
-    /// 表示している進み具合（目標へ近づいている途中の値）。
-    const PlanetGrowth& GetGrowth() const { return m_Growth; }
-
 private:
-    /// 地形（起伏・色用の高さ・土の色）を計算する。進み具合の反映は ApplyGrowth で行う。
-    void BuildTerrain();
-    /// 表示している進み具合を、頂点の位置・色・法線と木の置き場所に反映する。
-    void ApplyGrowth();
-    /// 頂点の位置から法線を作り直す。
-    void ComputeNormals();
+    /// PlanetSurface の今の頂点で、頂点バッファを作る。
+    void CreateBodyRenderer(PlanetSurface& surface);
+    /// PlanetSurface の版を見て、頂点バッファを作り直す・書き写す。
+    void SyncWithSurface();
     /// 木を描く。
     void DrawTrees(const Matrix4x4& world, const Camera& camera);
-    /// 木の候補の一覧を、今の木の量のカーブで作り直す。
-    void RebuildTreeCandidates();
     /// 輪郭の光を描く（逆光でないときは何もしない）。
     void DrawRimLight(const Matrix4x4& world, const Camera& camera, const Color& sunColor);
 
-    PlanetTerrain                  m_Terrain;
-    std::unique_ptr<PlanetMesh>    m_Mesh;
-    std::unique_ptr<CMeshRenderer> m_Renderer;
-    std::unique_ptr<CMaterial>     m_Material;
-    std::unique_ptr<CEnvironmentCube> m_Env;         // 木を PBR で描くときの定数バッファ（b7 カメラ・b9 露出）。
-    std::unique_ptr<PlanetMesh>    m_ShellMesh;      // 輪郭の光に使う球（半径 1。描くときに広げる）。
-    std::unique_ptr<CMeshRenderer> m_ShellRenderer;
-    std::unique_ptr<CMaterial>     m_ShellMaterial;
-    std::vector<float>             m_ShapeHeights;   // 起伏の高さ（-1〜1）。
-    std::vector<float>             m_ColorHeights;   // 色用の高さ（0〜1）。
-    std::vector<float>             m_SortedShape;    // 起伏の高さを小さい順に並べたもの（水位を割合から求めるため）。
-    std::vector<Color>             m_SoilColors;     // 頂点ごとの土の色。
-    std::vector<uint32_t>          m_TreeOrder;      // 木を置く頂点を調べる順番（シードで混ぜてある）。
-    std::vector<float>             m_TreeRandom;     // 頂点ごとの乱数（0〜1）。地形を作るときに 1 回だけ求める。
-    std::vector<uint32_t>          m_TreeCandidates; // 木の候補（m_TreeOrder の順のうち、乱数 < カーブの値の頂点）。
-    int                            m_CurveRevision = -1;   // 候補を作ったときのカーブの版（変わったら作り直す）。
-    std::vector<uint32_t>          m_TreeVertices;   // 今、木を立てている頂点。
-    std::vector<float>             m_TreeProgress;   // m_TreeVertices と同じ順の、木の育ち具合（0〜1）。
-    PlanetGrowth                   m_Growth;         // 表示している進み具合。
-    PlanetGrowth                   m_AppliedGrowth;  // 最後に頂点バッファへ反映した進み具合。
-    bool                           m_GrowthApplied = false;
-    bool                           m_SpawnTreesGrown = false;   // true の間に生えた木は、最初から最大の大きさにする（Init のとき）。
+    std::unique_ptr<CMeshRenderer>    m_Renderer;       // 地面の頂点バッファ（PlanetSurface の頂点を書き写す）。
+    std::unique_ptr<CMaterial>        m_Material;
+    std::unique_ptr<CEnvironmentCube> m_Env;            // 木を PBR で描くときの定数バッファ（b7 カメラ・b9 露出）。
+    std::unique_ptr<PlanetMesh>       m_ShellMesh;      // 輪郭の光に使う球（半径 1。描くときに広げる）。
+    std::unique_ptr<CMeshRenderer>    m_ShellRenderer;
+    std::unique_ptr<CMaterial>        m_ShellMaterial;
+    int                               m_Revision      = -1;   // 書き写したときの PlanetSurface の版。
+    int                               m_BuildRevision = -1;   // 頂点バッファを作ったときの PlanetSurface の地形の版。
 };

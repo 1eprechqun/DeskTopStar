@@ -237,6 +237,18 @@
     <ClInclude Include="game\SpaceBackground.h">
       <Filter>ソース ファイル\game</Filter>
     </ClInclude>
+    <ClInclude Include="game\SaveData.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\PlanetSaveData.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\PlanetSurface.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\GameMaster.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
     <ClInclude Include="game\PlanetMesh.h">
       <Filter>ソース ファイル\game</Filter>
     </ClInclude>
@@ -540,6 +552,18 @@
       <Filter>ソース ファイル\game</Filter>
     </ClCompile>
     <ClCompile Include="game\SpaceBackground.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\SaveData.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\PlanetSaveData.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\PlanetSurface.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\GameMaster.cpp">
       <Filter>ソース ファイル\game</Filter>
     </ClCompile>
     <ClCompile Include="game\PlanetMesh.cpp">

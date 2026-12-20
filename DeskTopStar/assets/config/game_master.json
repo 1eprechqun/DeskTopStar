@@ -1,0 +1,334 @@
+{
+  "materials": [
+    {
+      "gear": false,
+      "id": "common_1",
+      "name": "コモン素材 1",
+      "tier": "common"
+    },
+    {
+      "gear": false,
+      "id": "common_2",
+      "name": "コモン素材 2",
+      "tier": "common"
+    },
+    {
+      "gear": false,
+      "id": "common_3",
+      "name": "コモン素材 3",
+      "tier": "common"
+    },
+    {
+      "gear": false,
+      "id": "common_4",
+      "name": "コモン素材 4",
+      "tier": "common"
+    },
+    {
+      "gear": true,
+      "id": "common_gear",
+      "name": "コモンギア",
+      "tier": "common"
+    },
+    {
+      "gear": false,
+      "id": "uncommon_1",
+      "name": "アンコモン素材 1",
+      "tier": "uncommon"
+    },
+    {
+      "gear": false,
+      "id": "uncommon_2",
+      "name": "アンコモン素材 2",
+      "tier": "uncommon"
+    },
+    {
+      "gear": false,
+      "id": "uncommon_3",
+      "name": "アンコモン素材 3",
+      "tier": "uncommon"
+    },
+    {
+      "gear": false,
+      "id": "uncommon_4",
+      "name": "アンコモン素材 4",
+      "tier": "uncommon"
+    },
+    {
+      "gear": true,
+      "id": "uncommon_gear",
+      "name": "アンコモンギア",
+      "tier": "uncommon"
+    },
+    {
+      "gear": false,
+      "id": "rare_1",
+      "name": "レア素材 1",
+      "tier": "rare"
+    },
+    {
+      "gear": false,
+      "id": "rare_2",
+      "name": "レア素材 2",
+      "tier": "rare"
+    },
+    {
+      "gear": false,
+      "id": "rare_3",
+      "name": "レア素材 3",
+      "tier": "rare"
+    },
+    {
+      "gear": false,
+      "id": "rare_4",
+      "name": "レア素材 4",
+      "tier": "rare"
+    },
+    {
+      "gear": true,
+      "id": "rare_gear",
+      "name": "レアギア",
+      "tier": "rare"
+    },
+    {
+      "gear": false,
+      "id": "superRare_1",
+      "name": "スーパーレア素材 1",
+      "tier": "superRare"
+    },
+    {
+      "gear": false,
+      "id": "superRare_2",
+      "name": "スーパーレア素材 2",
+      "tier": "superRare"
+    },
+    {
+      "gear": false,
+      "id": "superRare_3",
+      "name": "スーパーレア素材 3",
+      "tier": "superRare"
+    },
+    {
+      "gear": false,
+      "id": "superRare_4",
+      "name": "スーパーレア素材 4",
+      "tier": "superRare"
+    },
+    {
+      "gear": true,
+      "id": "superRare_gear",
+      "name": "スーパーレアギア",
+      "tier": "superRare"
+    },
+    {
+      "gear": false,
+      "id": "legend_1",
+      "name": "レジェンド素材 1",
+      "tier": "legend"
+    },
+    {
+      "gear": false,
+      "id": "legend_2",
+      "name": "レジェンド素材 2",
+      "tier": "legend"
+    },
+    {
+      "gear": false,
+      "id": "legend_3",
+      "name": "レジェンド素材 3",
+      "tier": "legend"
+    },
+    {
+      "gear": false,
+      "id": "legend_4",
+      "name": "レジェンド素材 4",
+      "tier": "legend"
+    },
+    {
+      "gear": true,
+      "id": "legend_gear",
+      "name": "レジェンドギア",
+      "tier": "legend"
+    },
+    {
+      "gear": false,
+      "id": "immortal_1",
+      "name": "イモータル素材 1",
+      "tier": "immortal"
+    },
+    {
+      "gear": false,
+      "id": "immortal_2",
+      "name": "イモータル素材 2",
+      "tier": "immortal"
+    },
+    {
+      "gear": false,
+      "id": "immortal_3",
+      "name": "イモータル素材 3",
+      "tier": "immortal"
+    },
+    {
+      "gear": false,
+      "id": "immortal_4",
+      "name": "イモータル素材 4",
+      "tier": "immortal"
+    },
+    {
+      "gear": true,
+      "id": "immortal_gear",
+      "name": "イモータルギア",
+      "tier": "immortal"
+    }
+  ],
+  "planet": {
+    "autoSaveMinutes": 15.0,
+    "growthSpeed": 0.003,
+    "maxOfflineHours": 8.0,
+    "treeGrowSeconds": 1800.0
+  },
+  "rockets": {
+    "max": 3,
+    "start": 1
+  },
+  "stars": [
+    {
+      "dispatchMinutes": 15.0,
+      "distance": 1,
+      "gearCount": [
+        0,
+        1
+      ],
+      "id": "star_1",
+      "materialCount": [
+        3,
+        5
+      ],
+      "name": "星 1",
+      "requiredRocketLevel": 0,
+      "tierWeights": {
+        "common": 100.0,
+        "immortal": 0.0,
+        "legend": 0.0,
+        "rare": 0.0,
+        "superRare": 0.0,
+        "uncommon": 0.0
+      }
+    },
+    {
+      "dispatchMinutes": 15.0,
+      "distance": 2,
+      "gearCount": [
+        2,
+        4
+      ],
+      "id": "star_2",
+      "materialCount": [
+        4,
+        6
+      ],
+      "name": "星 2",
+      "requiredRocketLevel": 1,
+      "tierWeights": {
+        "common": 60.0,
+        "immortal": 0.0,
+        "legend": 0.0,
+        "rare": 0.0,
+        "superRare": 0.0,
+        "uncommon": 40.0
+      }
+    },
+    {
+      "dispatchMinutes": 15.0,
+      "distance": 3,
+      "gearCount": [
+        4,
+        6
+      ],
+      "id": "star_3",
+      "materialCount": [
+        4,
+        8
+      ],
+      "name": "星 3",
+      "requiredRocketLevel": 2,
+      "tierWeights": {
+        "common": 30.0,
+        "immortal": 0.0,
+        "legend": 0.0,
+        "rare": 20.0,
+        "superRare": 0.0,
+        "uncommon": 50.0
+      }
+    },
+    {
+      "dispatchMinutes": 15.0,
+      "distance": 4,
+      "gearCount": [
+        6,
+        9
+      ],
+      "id": "star_4",
+      "materialCount": [
+        5,
+        10
+      ],
+      "name": "星 4",
+      "requiredRocketLevel": 3,
+      "tierWeights": {
+        "common": 15.0,
+        "immortal": 0.0,
+        "legend": 0.0,
+        "rare": 40.0,
+        "superRare": 20.0,
+        "uncommon": 25.0
+      }
+    },
+    {
+      "dispatchMinutes": 15.0,
+      "distance": 5,
+      "gearCount": [
+        8,
+        12
+      ],
+      "id": "star_5",
+      "materialCount": [
+        5,
+        14
+      ],
+      "name": "星 5",
+      "requiredRocketLevel": 4,
+      "tierWeights": {
+        "common": 5.0,
+        "immortal": 0.0,
+        "legend": 20.0,
+        "rare": 20.0,
+        "superRare": 40.0,
+        "uncommon": 15.0
+      }
+    },
+    {
+      "dispatchMinutes": 15.0,
+      "distance": 6,
+      "gearCount": [
+        10,
+        15
+      ],
+      "id": "star_6",
+      "materialCount": [
+        10,
+        20
+      ],
+      "name": "星 6",
+      "requiredRocketLevel": 5,
+      "tierWeights": {
+        "common": 1.0,
+        "immortal": 20.0,
+        "legend": 40.0,
+        "rare": 10.0,
+        "superRare": 25.0,
+        "uncommon": 4.0
+      }
+    }
+  ]
+}

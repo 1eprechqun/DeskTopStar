@@ -23,6 +23,10 @@
 #include	"game/GameAssets.h"
 #include	"game/PlanetSettings.h"
 #include	"game/PlanetMotion.h"
+#include	"game/SaveData.h"
+#include	"game/PlanetSaveData.h"
+#include	"game/PlanetSurface.h"
+#include	"game/GameMaster.h"
 #include	"system/audio/AudioEngine.h"
 
 namespace
@@ -145,6 +149,14 @@ void gameinit()
 	// 自分の星の開発者用の設定（木の量のカーブ）を読み込む（ファイルがなければ初期値のまま）
 	PlanetSettings::Load();
 
+	// ゲームのマスターデータ（開発者が決める値）を読む（星の速さ・閉じていた間の上限・自動保存の間隔もここで入る）
+	GameMaster::Load();
+
+	// ユーザーのセーブデータを読む（項目は、セーブしたい側が登録したときに反映される）
+	SaveData::Load();
+	// 自分の星の値を登録する（セーブに星の値がなければ、ランダムなシードの新しい星にする。IWindowContent が Planet を作る前に）
+	PlanetSaveData::Register();
+
 	CWindow*  mainWindow = Application::GetMainWindow();
 	UICanvas* mainCanvas = WindowManager::GetCanvas(mainWindow);
 	if (mainCanvas == nullptr)
@@ -189,6 +201,12 @@ void gameinit()
 
 	// 前回終了時に開いていた登録ウィンドウを開き直す（ユーザー用の設定でオンのときだけ。定義を登録した後に呼ぶ）
 	WindowManager::RestoreOpenWindows();
+
+	// セーブがなかった・読めなかったときは、初期の値で保存しておく（初めての自動保存の前に落ちても残るように。項目を全部登録した後に呼ぶ）
+	SaveData::SaveInitialIfNeeded();
+
+	// 閉じていた間の時間（最大 8 時間・仮）ぶん、星などを進める（項目を全部登録した後に呼ぶ）
+	SaveData::ApplyOfflineProgress();
 }
 
 void gameupdate(uint64_t deltatime)
@@ -201,6 +219,12 @@ void gameupdate(uint64_t deltatime)
 
 	// 自分の星の自転と公転を進める（どの画面を出していても同じように進むよう、ここで 1 回だけ）
 	PlanetMotion::Update(deltatime);
+
+	// 自分の星の進み具合を目標へ近づけ、木を育てる（どの画面を出していても進むよう、ここで 1 回だけ）
+	PlanetSurface::Get().Update(deltatime);
+
+	// 自動保存（15 分ごと）
+	SaveData::Update();
 
 	// 全ウィンドウの IWindowContent の更新（予約した IWindowContent の入れ替えもここで行う）
 	WindowManager::Update(deltatime);
@@ -224,6 +248,9 @@ void gamedraw(uint64_t deltatime)
 
 void gamedispose() 
 {
+	// セーブする（IWindowContent を外す前。登録した関数が値を読めるうちに）
+	SaveData::Save();
+
 	// UIElement への参照を消す（UIElement は UICanvas と一緒に破棄される）
 	GameDebug::Dispose();
 	g_mainButtons = nullptr;

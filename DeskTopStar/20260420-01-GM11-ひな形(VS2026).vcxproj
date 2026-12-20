@@ -153,6 +153,10 @@
     <ClInclude Include="game\Sun.h" />
     <ClInclude Include="game\PlanetMotion.h" />
     <ClInclude Include="game\SpaceBackground.h" />
+    <ClInclude Include="game\SaveData.h" />
+    <ClInclude Include="game\PlanetSaveData.h" />
+    <ClInclude Include="game\PlanetSurface.h" />
+    <ClInclude Include="game\GameMaster.h" />
     <ClInclude Include="game\PlanetMesh.h" />
     <ClInclude Include="game\Curve.h" />
     <ClInclude Include="game\CurveEditor.h" />
@@ -275,6 +279,10 @@
     <ClCompile Include="game\Sun.cpp" />
     <ClCompile Include="game\PlanetMotion.cpp" />
     <ClCompile Include="game\SpaceBackground.cpp" />
+    <ClCompile Include="game\SaveData.cpp" />
+    <ClCompile Include="game\PlanetSaveData.cpp" />
+    <ClCompile Include="game\PlanetSurface.cpp" />
+    <ClCompile Include="game\GameMaster.cpp" />
     <ClCompile Include="game\PlanetMesh.cpp" />
     <ClCompile Include="game\Curve.cpp" />
     <ClCompile Include="game\CurveEditor.cpp" />
