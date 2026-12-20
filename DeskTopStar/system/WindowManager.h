@@ -45,6 +45,7 @@ enum class WindowAnchor
     TopRight,      ///< 右上の角から内側へ
     BottomLeft,    ///< 左下の角から内側へ
     BottomRight,   ///< 右下の角から内側へ
+    MainBottomLeft,   ///< メインウィンドウの左下の角から内側へ（メインウィンドウがなければ作業領域の左下）
 };
 
 /**
@@ -60,6 +61,7 @@ struct WindowDefinition
     int                      firstOffsetX = 0;                         ///< 基準からのずらし量（角なら内側へ、中央なら右・下へ。表示スケール 100% のときの値）
     int                      firstOffsetY = 0;
     std::function<std::unique_ptr<IWindowContent>()> createContent;   ///< 開くたびに IWindowContent を作る（なければ IWindowContent なし）
+    bool                     restoreLater = false;                     ///< true なら起動時（RestoreOpenWindows）には開かず、RestorePendingWindow で開き直す（ゲームの画面に入ってから開きたいウィンドウ用）
 };
 
 /**
@@ -148,6 +150,9 @@ public:
     /// 前回終了時に開いていた登録ウィンドウを開き直す（ユーザー用の設定でオンのときだけ）。
     /// 起動時、定義を登録した後に呼ぶ
     static void RestoreOpenWindows();
+    /// RestoreOpenWindows で後回しにした（restoreLater の）ウィンドウを開き直す。前回開いていて、まだ開いていなければ開く。
+    /// 生成元はメインウィンドウ。開き直すのは 1 回だけ（2 回目からは何もしない）
+    static void RestorePendingWindow(const std::string& name);
     /// 開いている登録ウィンドウの位置と、開いていることをユーザー用の設定に記録する。
     /// 終了時、ユーザー用の設定を保存する前に呼ぶ
     static void StoreWindowStates();

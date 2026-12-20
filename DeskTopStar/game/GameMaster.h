@@ -99,6 +99,8 @@ namespace GameMaster
     const char* GetTierKey(MaterialTier tier);
     /// Tier の表示名（Debug 用。"Common" など）。
     const char* GetTierLabel(MaterialTier tier);
+    /// Tier の名前（ゲームの画面に出す日本語。UTF-8。"コモン" など）。
+    std::string GetTierName(MaterialTier tier);
 
     /// Debug の ImGui パネル「Game Master」（Planet／Materials／Stars／Rockets のタブ）。
     void DrawDebugUI();

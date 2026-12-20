@@ -80,6 +80,7 @@ namespace
     WindowManager::WindowCreatedHandler      g_onWindowCreated;      // ウィンドウを生成したときに呼ぶ処理
     WindowId                                 g_nextId = 1;           // 次に使う番号（使い回さない）
     std::map<std::string, WindowDefinition>  g_definitions;          // 登録したウィンドウの定義（登録名 → 定義）
+    std::set<std::string>                    g_pendingRestores;      // 起動時に開き直すのを後回しにした登録名（restoreLater）
 
     WindowSlot* FindSlotById(WindowId id)
     {
@@ -663,6 +664,17 @@ namespace
                 x = work.right - w - offsetX;
                 y = work.bottom - h - offsetY;
                 break;
+            case WindowAnchor::MainBottomLeft:
+            {
+                RECT mainRect = work;   // メインウィンドウがなければ作業領域の左下
+                if (const CWindow* mainWindow = WindowManager::GetMainWindow(); mainWindow != nullptr && mainWindow->GetHWnd() != nullptr)
+                {
+                    GetWindowRect(mainWindow->GetHWnd(), &mainRect);
+                }
+                x = mainRect.left + offsetX;
+                y = mainRect.bottom - h - offsetY;
+                break;
+            }
             case WindowAnchor::Center:
             default:
                 x = work.left + ((work.right - work.left) - w) / 2 + offsetX;
@@ -976,6 +988,11 @@ void WindowManager::RestoreOpenWindows()
         {
             return kInvalidWindowId;
         }
+        if (g_definitions.at(name).restoreLater)
+        {
+            g_pendingRestores.insert(name);   // ゲームの画面に入ってから RestorePendingWindow で開く
+            return kInvalidWindowId;
+        }
         visiting.insert(name);
 
         WindowId parentId = kInvalidWindowId;
@@ -1001,6 +1018,18 @@ void WindowManager::RestoreOpenWindows()
     }
 }
 
+void WindowManager::RestorePendingWindow(const std::string& name)
+{
+    if (g_pendingRestores.erase(name) == 0 || IsOpen(name))
+    {
+        return;   // 後回しにしていない・もう開いている
+    }
+    if (const CWindow* mainWindow = GetMainWindow())
+    {
+        OpenDefinition(name, GetId(mainWindow), mainWindow->IsPinned());
+    }
+}
+
 void WindowManager::StoreWindowStates()
 {
     // 登録したウィンドウごとに、開いていれば位置と開いていることを記録し、
@@ -1021,7 +1050,9 @@ void WindowManager::StoreWindowStates()
         {
             RecordState(*opened, true);
         }
-        else if (const UserWindowState* state = UserSettings::GetWindowState(name); state != nullptr && state->open)
+        // 後回しのまま開き直していない（ゲームの画面に入る前に終了した）ときは、「開いていた」の記録を残す
+        else if (const UserWindowState* state = UserSettings::GetWindowState(name);
+                 state != nullptr && state->open && g_pendingRestores.count(name) == 0)
         {
             UserWindowState closed = *state;
             closed.open = false;

@@ -3,6 +3,8 @@
 #include <memory>
 #include "StationContent.h"
 #include "PlanetContent.h"
+#include "StarMapWindow.h"
+#include "ReceiveLogWindow.h"
 #include "../system/CWindow.h"
 #include "../system/WindowManager.h"
 #include "../system/ui/UICanvas.h"
@@ -19,12 +21,17 @@ namespace
     constexpr float kFontSize = 15.0f;
 
     UIButton*               g_button = nullptr;                          // 実体はメインウィンドウの UICanvas が持っている。
+    UIButton*               g_mapButton = nullptr;                       // 「マップへ」（ステーションの画面のときだけ出す。同上）。
     WindowId                g_mainId = kInvalidWindowId;                 // CWindow* は破棄されると無効になるので、ID で持って使うたびに取り直す。
     GameNavigation::Screen  g_screen = GameNavigation::Screen::None;
 
     /// ボタンの文字と表示を g_screen に合わせる。
     void SyncButton()
     {
+        if (g_mapButton != nullptr)
+        {
+            g_mapButton->SetVisible(g_screen == GameNavigation::Screen::Station);
+        }
         if (g_button == nullptr)
         {
             return;
@@ -85,6 +92,23 @@ void GameNavigation::Build(CWindow& mainWindow, UICanvas& canvas)
     g_button->GetLabel()->SetTextEditable(false);   // 文字は画面に合わせてコードで書き換えるので、UI Editor では書き換えさせない。
     g_button->SetOnClick([]() { OnButtonClicked(); });
     g_button->SetVisible(false);
+
+    // 「マップへ」：星系マップのウィンドウを開く（開いていれば閉じる）。
+    g_mapButton = canvas.AddChild<UIButton>();
+    g_mapButton->SetName("MapButton");
+    g_mapButton->SetAnchor(UIAnchor::TopLeft);
+    g_mapButton->SetOffset(kMargin, kMargin);
+    g_mapButton->SetSize(kButtonW, kButtonH);
+    g_mapButton->SetText(u8"マップへ");
+    g_mapButton->GetLabel()->SetFontSize(kFontSize);
+    g_mapButton->SetOnClick([]()
+    {
+        if (CWindow* window = GetMainWindow())
+        {
+            WindowManager::Toggle(StarMapWindow::kName, window);
+        }
+    });
+    g_mapButton->SetVisible(false);
 }
 
 void GameNavigation::GoToStation()
@@ -107,6 +131,17 @@ void GameNavigation::ShowScreen(Screen screen)
 {
     g_screen = screen;
     SyncButton();
+
+    // 前回開いたまま終了した星系マップは、ステーションの画面に入ってから開き直す（2 回目からは何もしない）。
+    if (screen == Screen::Station)
+    {
+        WindowManager::RestorePendingWindow(StarMapWindow::kName);
+    }
+    // 受け取りログは、ステーションと自分の星のどちらの画面でも開いておく（本設定画面でオフにしていれば開かない）。
+    if (screen == Screen::Station || screen == Screen::Planet)
+    {
+        ReceiveLogWindow::OpenIfShown();
+    }
 }
 
 void GameNavigation::HideScreen(Screen screen)
@@ -127,6 +162,7 @@ GameNavigation::Screen GameNavigation::GetScreen()
 
 void GameNavigation::Clear()
 {
-    g_button = nullptr;
+    g_button    = nullptr;
+    g_mapButton = nullptr;
     g_screen = Screen::None;
 }

@@ -305,6 +305,12 @@ const char* GameMaster::GetTierLabel(MaterialTier tier)
     return kTierLabels[index];
 }
 
+std::string GameMaster::GetTierName(MaterialTier tier)
+{
+    const int index = std::clamp(static_cast<int>(tier), 0, kMaterialTierCount - 1);
+    return ToString(kTierNamesJp[index]);
+}
+
 void GameMaster::DrawDebugUI()
 {
     ImGui::SetNextWindowSize(ImVec2(420.0f, 520.0f), ImGuiCond_FirstUseEver);

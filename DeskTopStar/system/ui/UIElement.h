@@ -105,6 +105,18 @@ public:
         return result;
     }
 
+    /// 子の UIElement を作って、一番奥（先に描かれ、クリックの判定は最後）に足す。
+    /// 後から作る UIElement を、先に作ってある UIElement（簡易設定 UI など）より奥に置きたいときに使う
+    template <typename T, typename... Args>
+    T* AddChildBehind(Args&&... args)
+    {
+        auto child = std::make_unique<T>(std::forward<Args>(args)...);
+        T* result = child.get();
+        child->m_Parent = this;
+        m_Children.insert(m_Children.begin(), std::move(child));
+        return result;
+    }
+
     UIElement* GetParent() const { return m_Parent; }
 
     // ---- 名前と種類・色の調整 --------------------------------------------------------

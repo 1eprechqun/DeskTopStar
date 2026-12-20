@@ -29,12 +29,6 @@ PlanetMotionSettings& PlanetMotion::GetSettings()
     return g_settings;
 }
 
-void PlanetMotion::Update(uint64_t deltaTime)
-{
-    // deltaTime は [us]。読み込みなどで 1 フレームが長くかかったときに角度が飛ばないよう、0.1 秒までに抑える。
-    Advance((std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f));
-}
-
 void PlanetMotion::Advance(float seconds)
 {
     g_spinAngle  = WrapDegrees(g_spinAngle  + g_settings.spinSpeed  * seconds);

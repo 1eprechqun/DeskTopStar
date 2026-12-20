@@ -240,13 +240,28 @@
     <ClInclude Include="game\SaveData.h">
       <Filter>ソース ファイル\game</Filter>
     </ClInclude>
-    <ClInclude Include="game\PlanetSaveData.h">
+    <ClInclude Include="game\IdleProgress.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\PlanetProgress.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\RocketFleet.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\Inventory.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\ReceiveLogWindow.h">
       <Filter>ソース ファイル\game</Filter>
     </ClInclude>
     <ClInclude Include="game\PlanetSurface.h">
       <Filter>ソース ファイル\game</Filter>
     </ClInclude>
     <ClInclude Include="game\GameMaster.h">
+      <Filter>ソース ファイル\game</Filter>
+    </ClInclude>
+    <ClInclude Include="game\StarMapWindow.h">
       <Filter>ソース ファイル\game</Filter>
     </ClInclude>
     <ClInclude Include="game\PlanetMesh.h">
@@ -557,13 +572,28 @@
     <ClCompile Include="game\SaveData.cpp">
       <Filter>ソース ファイル\game</Filter>
     </ClCompile>
-    <ClCompile Include="game\PlanetSaveData.cpp">
+    <ClCompile Include="game\IdleProgress.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\PlanetProgress.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\RocketFleet.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\Inventory.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\ReceiveLogWindow.cpp">
       <Filter>ソース ファイル\game</Filter>
     </ClCompile>
     <ClCompile Include="game\PlanetSurface.cpp">
       <Filter>ソース ファイル\game</Filter>
     </ClCompile>
     <ClCompile Include="game\GameMaster.cpp">
+      <Filter>ソース ファイル\game</Filter>
+    </ClCompile>
+    <ClCompile Include="game\StarMapWindow.cpp">
       <Filter>ソース ファイル\game</Filter>
     </ClCompile>
     <ClCompile Include="game\PlanetMesh.cpp">

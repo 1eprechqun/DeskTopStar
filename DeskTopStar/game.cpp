@@ -22,11 +22,14 @@
 #include	"game/ModelCache.h"
 #include	"game/GameAssets.h"
 #include	"game/PlanetSettings.h"
-#include	"game/PlanetMotion.h"
 #include	"game/SaveData.h"
-#include	"game/PlanetSaveData.h"
-#include	"game/PlanetSurface.h"
+#include	"game/IdleProgress.h"
+#include	"game/PlanetProgress.h"
+#include	"game/RocketFleet.h"
+#include	"game/Inventory.h"
 #include	"game/GameMaster.h"
+#include	"game/StarMapWindow.h"
+#include	"game/ReceiveLogWindow.h"
 #include	"system/audio/AudioEngine.h"
 
 namespace
@@ -154,8 +157,11 @@ void gameinit()
 
 	// ユーザーのセーブデータを読む（項目は、セーブしたい側が登録したときに反映される）
 	SaveData::Load();
-	// 自分の星の値を登録する（セーブに星の値がなければ、ランダムなシードの新しい星にする。IWindowContent が Planet を作る前に）
-	PlanetSaveData::Register();
+	// 時間で進む要素を登録する（セーブがあれば読み、なければ新しく始める。IWindowContent が Planet を作る前に）
+	IdleProgressManager::Register(PlanetProgress::Get());
+	IdleProgressManager::Register(RocketFleet::Get());
+	// 持ち物（時間では進まないので、SaveData に直接登録する）
+	Inventory::Get().Register();
 
 	CWindow*  mainWindow = Application::GetMainWindow();
 	UICanvas* mainCanvas = WindowManager::GetCanvas(mainWindow);
@@ -167,6 +173,10 @@ void gameinit()
 	TitleScreen::Build(*mainWindow, *mainCanvas, []() { OnTitleStart(); });
 	// ステーション ⇔ 自分の星の切り替えボタン（隠した状態）。本設定画面・右上のボタンが手前に出るように、それらより先に作る
 	GameNavigation::Build(*mainWindow, *mainCanvas);
+	// 本設定画面に、受け取りログの表示・非表示の行を足す（Build より前に）
+	SettingsScreen::AddToggleRow("SettingsReceiveLog", u8"受け取りログ",
+		[]() { return ReceiveLogWindow::IsShown(); },
+		[](bool on) { ReceiveLogWindow::SetShown(on); });
 	// 本設定画面（隠した状態）。右上のボタンが手前に出るように、ボタンより先に作る
 	SettingsScreen::Build(*mainWindow, *mainCanvas);
 	BuildMainButtons(*mainCanvas);
@@ -199,6 +209,10 @@ void gameinit()
 	TitleScreen::Open();
 	UpdateMainButtons();
 
+	// 星系マップ・受け取りログのウィンドウを登録する（開いていたウィンドウを開き直す処理より前に）
+	StarMapWindow::Register();
+	ReceiveLogWindow::Register();
+
 	// 前回終了時に開いていた登録ウィンドウを開き直す（ユーザー用の設定でオンのときだけ。定義を登録した後に呼ぶ）
 	WindowManager::RestoreOpenWindows();
 
@@ -217,11 +231,8 @@ void gameupdate(uint64_t deltatime)
 	// 確認用の UIElement を、ウィンドウの実際の状態に合わせる（Debug のみ）
 	GameDebug::Update();
 
-	// 自分の星の自転と公転を進める（どの画面を出していても同じように進むよう、ここで 1 回だけ）
-	PlanetMotion::Update(deltatime);
-
-	// 自分の星の進み具合を目標へ近づけ、木を育てる（どの画面を出していても進むよう、ここで 1 回だけ）
-	PlanetSurface::Get().Update(deltatime);
+	// 時間で進む要素（自分の星など）をまとめて進める（どの画面を出していても進むよう、ここで 1 回だけ）
+	IdleProgressManager::Update(deltatime);
 
 	// 自動保存（15 分ごと）
 	SaveData::Update();

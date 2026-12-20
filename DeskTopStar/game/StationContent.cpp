@@ -8,7 +8,8 @@
 #include "../system/CWindow.h"
 #include "PlanetMotion.h"
 #include "SaveData.h"
-#include "PlanetSaveData.h"
+#include "PlanetProgress.h"
+#include "IdleProgress.h"
 #include "GameMaster.h"
 #include "../system/renderer.h"
 #include "../system/CShader.h"
@@ -89,7 +90,7 @@ void StationContent::OnResume()
 void StationContent::Update(uint64_t deltaTime)
 {
     // deltaTime は [us]。読み込みなどで 1 フレームが長くかかったときに進み具合が飛ばないよう、0.1 秒までに抑える。
-    // 自転と公転の角度は game.cpp で PlanetMotion::Update が進める。
+    // 自転と公転の角度・星の進み具合は、game.cpp で IdleProgressManager::Update が進める。
     const float seconds = (std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f);
 
     m_Planet.Update(seconds);   // 星の中身（PlanetSurface）の変化を頂点バッファへ反映する
@@ -217,7 +218,8 @@ void StationContent::DrawDebugUI()
 
     PlanetMotion::DrawDebugUI();   // 自転・公転の速さと角度（自分の星の画面と共有）
     SaveData::DrawDebugUI();       // セーブの保存先・自動保存までの時間・今すぐ保存
-    PlanetSaveData::DrawDebugUI(); // 同じパネルに、新しい星で始め直すボタン
+    PlanetProgress::Get().DrawDebugUI();   // 同じパネルに、新しい星で始め直すボタン
+    IdleProgressManager::DrawDebugUI();    // 時間で進む要素の一覧
     GameMaster::DrawDebugUI();     // マスターデータ（星・素材・星系・ロケットの値）
     m_Planet.DrawDebugUI();
 }

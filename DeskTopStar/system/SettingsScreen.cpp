@@ -5,6 +5,9 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 #include "CWindow.h"
 #include "IWindowContent.h"
 #include "WindowManager.h"
@@ -39,10 +42,11 @@ namespace
     constexpr float kBackW       = 96.0f;
     constexpr float kBackH       = UIStyle::kButtonSize;
 
-    // 全部の UIElement が収まる大きさ（表示スケール 100% のとき）。ウィンドウがこれより小さいときは UI 全体を縮める。
-    //   幅：項目名 → ボタン → 状態の文字 → 右の余白。高さ：5 行目の下端 → 間 → 戻るボタン → 下の余白。
+    constexpr int   kFixedRows   = 5;                     // 決まった行の数（表示モード〜ウィンドウ復元）。AddToggleRow の行はこの下に並ぶ
+
+    // 全部の UIElement が収まる幅（表示スケール 100% のとき）。ウィンドウがこれより小さいときは UI 全体を縮める。
+    //   幅：項目名 → ボタン → 状態の文字 → 右の余白。高さは行の数で変わるので GetDesignH で求める。
     constexpr float kDesignW     = kControlX + UIStyle::kButtonSize + kStateGap + kStateW + kPadding;
-    constexpr float kDesignH     = kRowTop + kRowStep * 4.0f + kRowH + 8.0f + kBackH + kPadding;
 
     /// 画面の背景の色（下の表示が透けすぎないように、簡易設定 UI のパネルより濃くする）
     const Color kScreenColor = Color(0.10f, 0.10f, 0.14f, 0.92f);
@@ -51,6 +55,26 @@ namespace
     constexpr const char* kModeIcon = "assets/texture/Option.png";   // 全体モード（専用の画像ができるまでの仮）
     constexpr const char* kPinIcon  = "assets/texture/WindowLock.png";
     constexpr const char* kLockIcon = "assets/texture/PosLock.png";
+
+    // ゲームの側から足した行（AddToggleRow）
+    struct ExtraRow
+    {
+        std::string               name;
+        std::u8string             label;
+        std::function<bool()>     isOn;
+        std::function<void(bool)> setOn;
+        UIToggleButton*           toggle = nullptr;   // 持ち主はメインウィンドウの UICanvas
+        UIText*                   state  = nullptr;
+    };
+    std::vector<ExtraRow> g_extraRows;
+
+    /// 全部の UIElement が収まる高さ（表示スケール 100% のとき）。
+    ///   最後の行の下端 → 間 → 戻るボタン → 下の余白。
+    float GetDesignH()
+    {
+        const int rows = kFixedRows + static_cast<int>(g_extraRows.size());
+        return kRowTop + kRowStep * static_cast<float>(rows - 1) + kRowH + 8.0f + kBackH + kPadding;
+    }
 
     // 画面の UIElement（持ち主はメインウィンドウの UICanvas）
     struct ScreenParts
@@ -169,6 +193,18 @@ namespace
         const bool restore = UserSettings::GetRestoreOpenWindows();
         g_parts.restore->SetOn(restore);
         g_parts.restoreState->SetText(restore ? u8"オン" : u8"オフ");
+
+        // ゲームの側から足した行
+        for (ExtraRow& row : g_extraRows)
+        {
+            if (row.toggle == nullptr || row.state == nullptr)
+            {
+                continue;
+            }
+            const bool on = row.isOn ? row.isOn() : false;
+            row.toggle->SetOn(on);
+            row.state->SetText(on ? u8"オン" : u8"オフ");
+        }
     }
 
     /**
@@ -233,7 +269,7 @@ namespace
         {
             const float scale = window.GetScale();
             const float zoomW = static_cast<float>(window.GetWidth())  / (kDesignW * scale);
-            const float zoomH = static_cast<float>(window.GetHeight()) / (kDesignH * scale);
+            const float zoomH = static_cast<float>(window.GetHeight()) / (GetDesignH() * scale);
             return (std::max)(0.1f, (std::min)({ 1.0f, zoomW, zoomH }));   // ウィンドウがとても小さくても 0 にはしない
         }
 
@@ -344,6 +380,17 @@ void SettingsScreen::Build(CWindow& mainWindow, UICanvas& canvas)
     g_parts.restore->SetOnChanged([](bool on) { WindowActions::SetRestoreOpenWindows(on); });
     g_parts.restoreState = AddState(panel, "SettingsRestoreState", 4);
 
+    // ゲームの側から足した行（「ウィンドウ復元」の次の行から）
+    for (size_t i = 0; i < g_extraRows.size(); ++i)
+    {
+        ExtraRow& row = g_extraRows[i];
+        const int index = kFixedRows + static_cast<int>(i);
+        AddLabel(panel, (row.name + "Label").c_str(), index, row.label);
+        row.toggle = AddToggle(panel, row.name.c_str(), index, nullptr);
+        row.toggle->SetOnChanged(row.setOn);
+        row.state = AddState(panel, (row.name + "State").c_str(), index);
+    }
+
     // 戻る（左下）
     auto* back = panel.AddChild<UIButton>();
     back->SetName("SettingsBack");
@@ -360,6 +407,17 @@ void SettingsScreen::Build(CWindow& mainWindow, UICanvas& canvas)
     backText->SetColor(Color(0.10f, 0.10f, 0.14f, 1.0f));   // 白い板の上なので濃い色
     backText->SetText(u8"戻る");
     backText->SetTextEditable(true);
+}
+
+void SettingsScreen::AddToggleRow(const std::string& name, std::u8string_view label,
+                                  std::function<bool()> isOn, std::function<void(bool)> setOn)
+{
+    ExtraRow row;
+    row.name  = name;
+    row.label = std::u8string(label);
+    row.isOn  = std::move(isOn);
+    row.setOn = std::move(setOn);
+    g_extraRows.push_back(std::move(row));
 }
 
 void SettingsScreen::Open()
@@ -435,4 +493,10 @@ void SettingsScreen::SetAspect(float aspect)
 void SettingsScreen::Clear()
 {
     g_parts = ScreenParts{};
+    // 足した行は残し、UIElement の参照だけ忘れる（次に Build したときに作り直す）
+    for (ExtraRow& row : g_extraRows)
+    {
+        row.toggle = nullptr;
+        row.state  = nullptr;
+    }
 }

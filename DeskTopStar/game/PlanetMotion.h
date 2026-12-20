@@ -5,7 +5,7 @@
 //  自分の星の自転と公転（恒星の回り方）を、全体で 1 つだけ持つ。
 //  ・ステーションの画面（背景の星）と自分の星の画面で同じ値を使うので、画面を切り替えても
 //    星の昼の側・夜の側がずれない。
-//  ・角度は game.cpp の gameupdate から毎フレーム 1 回だけ進める（どの画面を出していても進む）。
+//  ・角度は PlanetProgress（IdleProgressManager に登録した放置の要素）から毎フレーム 1 回だけ進める（どの画面を出していても進む）。
 //
 //  考え方（公転の座標）
 //    星の中心を原点にし、公転の面を XZ 平面（公転の軸は +Y）とする座標を決めて、その中で
@@ -15,7 +15,7 @@
 //    両方に同じ回転を掛ける。星と恒星を一緒に回すので、星から見た恒星の向きはどの画面でも同じになる。
 //
 //  使い方
-//    PlanetMotion::Update(deltaTime);                                       // game.cpp で毎フレーム 1 回
+//    PlanetMotion::Advance(seconds);                                        // 毎フレーム（PlanetProgress から）
 //    world = S × PlanetMotion::GetBodyRotation() × orbitToWorld × T;       // 星の行列
 //    toSun = Vector3::TransformNormal(PlanetMotion::GetToSun(), orbitToWorld); // 恒星の向き
 //==============================================================================
@@ -36,9 +36,7 @@ namespace PlanetMotion
     /// 共有している自転と公転の値。
     PlanetMotionSettings& GetSettings();
 
-    /// 自転と公転の角度を進める。deltaTime は [us]（1 フレームが長くかかったときに飛ばないよう、0.1 秒までに抑える）。
-    void Update(uint64_t deltaTime);
-    /// 自転と公転の角度を seconds 秒ぶん進める（閉じていた間の進み・Debug 用。上限なし）。
+    /// 自転と公転の角度を seconds 秒ぶん進める（PlanetProgress から、毎フレームと閉じていた間に呼ばれる）。
     void Advance(float seconds);
 
     /// 自転の角度 [deg]（0〜360）。

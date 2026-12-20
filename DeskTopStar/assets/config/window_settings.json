@@ -17,6 +17,20 @@
       "maxWidth": 600,
       "minHeight": 250,
       "minWidth": 200
+    },
+    "ReceiveLog": {
+      "keepAspect": true,
+      "maxHeight": 128,
+      "maxWidth": 408,
+      "minHeight": 64,
+      "minWidth": 204
+    },
+    "StarMap": {
+      "keepAspect": true,
+      "maxHeight": 500,
+      "maxWidth": 500,
+      "minHeight": 320,
+      "minWidth": 320
     }
   }
 }

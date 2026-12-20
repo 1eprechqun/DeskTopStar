@@ -11,8 +11,8 @@
 //    ファイルには最後の自動保存（なければ起動時のもの）が残る。
 //  ・セーブがない・読めないときは、起動の最後に初期の値で保存しておく（読めなかったファイルは
 //    save.broken.json へコピーしてから上書きする）。
-//  ・閉じていた間の進み：時間で進むもの（星・ロケットなど）が「秒数ぶん進める関数」を RegisterOfflineAdvance で登録する。
-//    起動の最後に ApplyOfflineProgress を呼ぶと、前回保存した時刻から今までの時間（最大 GetMaxOfflineSeconds）ぶん進める。
+//  ・閉じていた間の進み：起動の最後に ApplyOfflineProgress を呼ぶと、前回保存した時刻から今までの時間
+//    （最大 GetMaxOfflineSeconds）を求めて、IdleProgressManager に渡す（時間で進むものは IdleProgressManager に登録してある）。
 //  ・閉じていた間の上限と自動保存の間隔は、マスターデータ（GameMaster）から SetMaxOfflineSeconds・SetAutoSaveInterval で入れる。
 //
 //    {
@@ -39,7 +39,6 @@ namespace SaveData
 {
     using WriteFunc = std::function<void(nlohmann::json& section)>;         ///< 自分の値を section（空のオブジェクト）へ書く。
     using ReadFunc  = std::function<void(const nlohmann::json& section)>;   ///< section から自分の値を読む。
-    using AdvanceFunc = std::function<void(float seconds)>;                  ///< 閉じていた間の時間（秒）ぶん進める。
 
     /// save.json を読んで中身を取っておく（gameinit で 1 回）。ない・読めないときは false。
     bool Load();
@@ -52,19 +51,16 @@ namespace SaveData
     /// 自動保存の時刻になっていれば保存する（gameupdate で毎フレーム）。
     void Update();
 
-    /// 閉じていた間の時間ぶん進める関数を登録する（時間で進むものごとに 1 つ）。
-    void RegisterOfflineAdvance(AdvanceFunc advance);
     /// 閉じていた間を進める時間の上限 [s]（初期値 8 時間。GameMaster から入れる）。
     void  SetMaxOfflineSeconds(float seconds);
     float GetMaxOfflineSeconds();
     /// 自動保存の間隔 [s]（初期値 15 分。GameMaster から入れる）。変えたときは、次の自動保存を今からこの間隔の後にする。
     void  SetAutoSaveInterval(float seconds);
 
-    /// 起動の最後に呼ぶ（全部の項目を登録した後）。前回保存した時刻から今までの時間（0〜GetMaxOfflineSeconds）ぶん進める。
+    /// 起動の最後に呼ぶ（全部の項目を登録した後）。前回保存した時刻から今までの時間（0〜GetMaxOfflineSeconds）を求め、
+    /// IdleProgressManager::AdvanceOffline で進める。
     /// セーブがなかった・読めなかったときは何もしない。PC の時計が戻っていて時間がマイナスのときも進めない。
     void ApplyOfflineProgress();
-    /// 登録した関数で seconds 秒ぶん進める（Debug の確認用。上限なし）。
-    void AdvanceOffline(float seconds);
     /// 起動時に進めた時間 [s]（Debug の表示用）。
     float GetAppliedOfflineSeconds();
 

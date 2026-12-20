@@ -10,8 +10,9 @@
 //    木の候補（シードで混ぜた順のうち「頂点ごとの乱数 < 木の量のカーブの値」の頂点）もここで作る。
 //    地形の計算は、Build を呼んだとき（起動時・星を変えたとき・Debug の Rebuild）だけ行う。
 //  ・今の状態：今の進み具合（水・緑・木）と、立っている木の一覧（頂点の番号と育ち具合）。
-//    Update で今の進み具合を目標（Planet::GetSharedGrowth）へ近づけ、木を育てる。
-//    game.cpp から毎フレーム 1 回呼ぶので、どの画面を出していても（タイトル画面の間も）進む。
+//    Advance で今の進み具合を目標（Planet::GetSharedGrowth）へ近づけ、木を育てる。
+//    PlanetProgress（IdleProgressManager に登録した放置の要素）から毎フレーム 1 回呼ばれるので、
+//    どの画面を出していても（タイトル画面の間も）進む。
 //  ・頂点の位置・色・法線：今の進み具合から計算して、全体で 1 つの頂点の配列に入れる。
 //      水：起伏の低い所から順にたまる（1 で星の 6 割）。水の下の頂点は水面の高さまで平らにする。
 //      緑：色用の高さが高い所から順に、土が緑に変わる（割合は星全体で数えるので、水位が上がっても緑は後退しない）。
@@ -20,8 +21,8 @@
 //    計算し直すたびに GetRevision が増えるので、Planet はそれを見て頂点バッファへ書き写す。
 //
 //  使い方
-//    PlanetSurface::Get().Build(Planet::GetSharedTerrain(), false);   // 起動時（PlanetSaveData::Register の中）
-//    PlanetSurface::Get().Update(deltaTime);                          // game.cpp で毎フレーム 1 回
+//    PlanetSurface::Get().Build(Planet::GetSharedTerrain(), false);   // 起動時（PlanetProgress の ReadSave・StartNew の中）
+//    PlanetSurface::Get().Advance(seconds);                           // 毎フレーム（PlanetProgress から。IdleProgressManager が呼ぶ）
 //==============================================================================
 
 #include <cstdint>
@@ -64,13 +65,16 @@ public:
     /// 地形を計算済みか。
     bool IsBuilt() const { return m_Mesh != nullptr; }
 
-    /// 時間を進める。deltaTime は [us]（1 フレームが長くかかったときに飛ばないよう、0.1 秒までに抑える）。
-    void Update(uint64_t deltaTime);
     /// 時間を seconds 秒進める（今の進み具合を目標へ近づけ、木を育て、必要なら頂点を計算し直す）。
+    /// 毎フレーム PlanetProgress から呼ばれる（0.1 秒までに抑えてある）。
     void Advance(float seconds);
-    /// 閉じていた間の時間を、まとめて seconds 秒進める（起動時・Debug 用）。
-    /// 10 秒ずつ区切って進め、途中で生えた木も生えた後の時間だけ育てる。頂点は最後に 1 回だけ計算する。
-    void AdvanceOffline(float seconds);
+    /// 閉じていた間を区切った 1 回ぶん（最大 10 秒）進める。今の値・木の一覧・育ち具合だけで、頂点は計算しない。
+    /// 途中で生えた木も、生えた後の時間だけ育つ。
+    void AdvanceOfflineStep(float seconds);
+    /// 閉じていた間を進め終わったときに呼ぶ（頂点を 1 回だけ計算する）。
+    void FinishOffline();
+    /// これ以上進めても変わらないか（今の値が目標に着いていて、全部の木が育ちきっている）。
+    bool IsSettled() const;
 
     /// 今の状態を入れる（セーブから読んだとき）。木は今の地形の候補にある頂点だけ残し、すぐに反映する。
     void SetState(const PlanetGrowth& current, const std::vector<PlanetTree>& trees);

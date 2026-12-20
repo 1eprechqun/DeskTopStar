@@ -40,6 +40,13 @@ public:
         return m_Root.AddChild<T>(std::forward<Args>(args)...);
     }
 
+    /// 一番奥（先に描かれ、クリックの判定は最後）に UIElement を作って足す
+    template <typename T, typename... Args>
+    T* AddChildBehind(Args&&... args)
+    {
+        return m_Root.AddChildBehind<T>(std::forward<Args>(args)...);
+    }
+
     // ---- 表示スケール ------------------------------------------------------------------
     /// 表示の拡大率（100%＝1.0。ウィンドウのあるモニターの表示スケール。WindowManager が毎フレーム合わせる）
     void  SetScale(float scale) { m_Scale = (scale > 0.0f) ? scale : 1.0f; }

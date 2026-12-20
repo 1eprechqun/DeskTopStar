@@ -6,6 +6,7 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+#include "IdleProgress.h"
 #include "../system/JsonFile.h"
 #include "../system/UserSettings.h"
 #include "../system/AppPaths.h"
@@ -28,7 +29,6 @@ namespace
     };
 
     std::vector<Section> g_sections;
-    std::vector<SaveData::AdvanceFunc> g_offlineAdvances;   // 閉じていた間の時間ぶん進める関数
     float                g_appliedOfflineSeconds = 0.0f;    // 起動時に進めた時間（Debug の表示用）
     nlohmann::json       g_loaded;                   // 起動時に読んだ中身（登録されたときに読む関数へ渡す）
     int64_t              g_loadedSavedAt   = 0;
@@ -172,14 +172,6 @@ void SaveData::SetAutoSaveInterval(float seconds)
     }
 }
 
-void SaveData::RegisterOfflineAdvance(AdvanceFunc advance)
-{
-    if (advance)
-    {
-        g_offlineAdvances.push_back(std::move(advance));
-    }
-}
-
 void SaveData::ApplyOfflineProgress()
 {
     g_appliedOfflineSeconds = 0.0f;
@@ -194,16 +186,8 @@ void SaveData::ApplyOfflineProgress()
         return;
     }
     const float seconds = (std::min)(static_cast<float>(elapsed), g_maxOfflineSeconds);
-    AdvanceOffline(seconds);
+    IdleProgressManager::AdvanceOffline(seconds);
     g_appliedOfflineSeconds = seconds;
-}
-
-void SaveData::AdvanceOffline(float seconds)
-{
-    for (const AdvanceFunc& advance : g_offlineAdvances)
-    {
-        advance(seconds);
-    }
 }
 
 float SaveData::GetAppliedOfflineSeconds()
@@ -241,16 +225,16 @@ void SaveData::DrawDebugUI()
             Save();
         }
 
-        // 閉じていた間の進みを確かめる（登録した関数で、その時間ぶん進める）。
+        // 閉じていた間の進みを確かめる（IdleProgressManager に登録した要素を、その時間ぶん進める。上限なし）。
         ImGui::SameLine();
         if (ImGui::Button("+1 hour"))
         {
-            AdvanceOffline(60.0f * 60.0f);
+            IdleProgressManager::AdvanceOffline(60.0f * 60.0f);
         }
         ImGui::SameLine();
         if (ImGui::Button("+8 hours"))
         {
-            AdvanceOffline(8.0f * 60.0f * 60.0f);
+            IdleProgressManager::AdvanceOffline(8.0f * 60.0f * 60.0f);
         }
         ImGui::TextWrapped("%s", g_lastMessage.c_str());
     }

@@ -340,18 +340,6 @@ void UIRenderer::DrawQuad(const UIRect& rect, const UIRect& uv, const Color& col
         return;
     }
 
-    // UV が前と違うときだけ頂点バッファを書き換える
-    if (!SameUV(uv, g_resources->currentUV))
-    {
-        auto& v = g_resources->vertices;
-        v[0].TexCoord = Vector2(uv.x,        uv.y);
-        v[1].TexCoord = Vector2(uv.Right(),  uv.y);
-        v[2].TexCoord = Vector2(uv.x,        uv.Bottom());
-        v[3].TexCoord = Vector2(uv.Right(),  uv.Bottom());
-        g_resources->vertexBuffer.Modify(v);
-        g_resources->currentUV = uv;
-    }
-
     // UIElement の座標（100% のときの値）に拡大率を掛け、四辺を整数のピクセルにそろえる
     //   （画像の画素と画面の画素がずれるとにじむため。隣り合う四角形は同じ辺の値から丸めるので隙間はできない）
     const float left   = std::round(rect.x        * g_scale);
@@ -364,9 +352,45 @@ void UIRenderer::DrawQuad(const UIRect& rect, const UIRect& uv, const Color& col
     }
 
     // 0〜1 の正方形を、大きさに伸ばして左上へ動かす
-    Matrix4x4 world = Matrix4x4::CreateScale(right - left, bottom - top, 1.0f)
-                    * Matrix4x4::CreateTranslation(left, top, 0.0f);
-    Renderer::SetWorldMatrix(&world);
+    const Matrix4x4 world = Matrix4x4::CreateScale(right - left, bottom - top, 1.0f)
+                          * Matrix4x4::CreateTranslation(left, top, 0.0f);
+    DrawQuadWorld(world, uv, color, texture, image);
+}
+
+void UIRenderer::DrawImageRotated(CTexture* texture, float centerX, float centerY, float width, float height,
+                                  float radians, const Color& tint)
+{
+    if (!g_resources || texture == nullptr || width <= 0.0f || height <= 0.0f)
+    {
+        return;
+    }
+
+    // 0〜1 の正方形の中心を原点へ動かし、大きさに伸ばしてから回し、中心の位置へ動かす（座標は拡大率を掛けたピクセル）。
+    //   回すと辺が斜めになるので、DrawQuad のような整数のピクセルへのそろえはしない
+    const Matrix4x4 world = Matrix4x4::CreateTranslation(-0.5f, -0.5f, 0.0f)
+                          * Matrix4x4::CreateScale(width * g_scale, height * g_scale, 1.0f)
+                          * Matrix4x4::CreateRotationZ(radians)
+                          * Matrix4x4::CreateTranslation(centerX * g_scale, centerY * g_scale, 0.0f);
+    DrawQuadWorld(world, UIRect{ 0.0f, 0.0f, 1.0f, 1.0f }, tint, texture, nullptr);
+}
+
+void UIRenderer::DrawQuadWorld(const Matrix4x4& world, const UIRect& uv, const Color& color, CTexture* texture,
+                               ID3D11ShaderResourceView* image)
+{
+    // UV が前と違うときだけ頂点バッファを書き換える
+    if (!SameUV(uv, g_resources->currentUV))
+    {
+        auto& v = g_resources->vertices;
+        v[0].TexCoord = Vector2(uv.x,        uv.y);
+        v[1].TexCoord = Vector2(uv.Right(),  uv.y);
+        v[2].TexCoord = Vector2(uv.x,        uv.Bottom());
+        v[3].TexCoord = Vector2(uv.Right(),  uv.Bottom());
+        g_resources->vertexBuffer.Modify(v);
+        g_resources->currentUV = uv;
+    }
+
+    Matrix4x4 worldForGPU = world;   // Renderer::SetWorldMatrix は const でないポインタを受け取るので、コピーして渡す
+    Renderer::SetWorldMatrix(&worldForGPU);
 
     // 色はマテリアルで渡す（テクスチャなしなら色そのまま、ありなら画像の色 × 色）
     MATERIAL mtrl{};

@@ -112,6 +112,11 @@ public:
                                const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f),
                                float focusX = 0.5f, float focusY = 0.5f);
 
+    /// 画像を、中心 (centerX, centerY) のまわりに radians だけ回して描く（大きさは width × height）。
+    /// 画面は下向きが +y なので、正の角度で時計回りに回る（画像の上向きが (sin, -cos) を向く）
+    static void DrawImageRotated(CTexture* texture, float centerX, float centerY, float width, float height,
+                                 float radians, const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
+
     /// 画像を 9 分割して描く（角は大きさを変えずに描き、辺と中央だけを伸ばす）。
     /// 角丸の板を、角の丸みを崩さずに好きな大きさで描くために使う
     /// @param textureCorner 画像の角として切り取る幅（画像のピクセル）
@@ -128,4 +133,7 @@ private:
     /// 画像は texture か image のどちらか（両方 nullptr なら塗りつぶし）
     static void DrawQuad(const UIRect& rect, const UIRect& uv, const Color& color, CTexture* texture,
                          ID3D11ShaderResourceView* image = nullptr);
+    /// 0〜1 の正方形を world 行列（ピクセルの座標へ動かす行列）で置いて描く（DrawQuad・DrawImageRotated の共通部分）
+    static void DrawQuadWorld(const Matrix4x4& world, const UIRect& uv, const Color& color, CTexture* texture,
+                              ID3D11ShaderResourceView* image);
 };

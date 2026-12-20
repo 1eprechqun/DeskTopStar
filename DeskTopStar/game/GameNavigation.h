@@ -4,6 +4,7 @@
 //
 //  メインウィンドウの画面の切り替え（ステーション ⇔ 自分の星）。
 //  ・メインウィンドウの UICanvas の左下に切り替え用の UIButton を 1 つ置き、表示中の画面に合わせて文字を変える。
+//  ・ステーションの画面のときだけ、左上に「マップへ」の UIButton を出す（星系マップのウィンドウを開く・閉じる）。
 //  ・ボタンの表示・非表示は、各 IWindowContent から知らせてもらう。
 //    OnAttach / OnResume で ShowScreen、OnDetach / OnSuspend で HideScreen を呼ぶ。
 //    こうすると、TitleScreen や SettingsScreen（PushContent で上に載る）を表示している間はボタンが隠れる。

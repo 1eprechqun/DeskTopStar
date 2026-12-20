@@ -110,7 +110,7 @@ void Planet::Init()
 {
     Dispose();
 
-    // 地形の計算は PlanetSurface が全体で 1 回だけ行う（ふつうは起動時に PlanetSaveData が作っている）。
+    // 地形の計算は PlanetSurface が全体で 1 回だけ行う（ふつうは起動時に PlanetProgress が作っている）。
     PlanetSurface& surface = PlanetSurface::Get();
     if (!surface.IsBuilt())
     {

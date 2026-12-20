@@ -34,7 +34,6 @@ namespace
 
     constexpr float kGreenEdge    = 0.03f;   // 緑の境目をまぜる幅（色用の高さ 0〜1 に対して）。
     constexpr float kApplyEpsilon = 0.001f;  // これより小さい変化では頂点を計算し直さない。
-    constexpr float kOfflineStep  = 10.0f;   // 閉じていた間を進めるときに区切る時間 [s]（途中で生えた木の育ち始めのずれは、これ以下）。
 
     /// 整数をかき混ぜる（シードから、ばらばらに見える値を作るため）。
     uint32_t Hash(uint32_t x)
@@ -203,11 +202,6 @@ void PlanetSurface::Build(const PlanetTerrain& terrain, bool keepTrees)
     ++m_Revision;
 }
 
-void PlanetSurface::Update(uint64_t deltaTime)
-{
-    Advance((std::min)(static_cast<float>(deltaTime) / 1000000.0f, 0.1f));
-}
-
 void PlanetSurface::Advance(float seconds)
 {
     if (!m_Mesh)
@@ -248,48 +242,51 @@ void PlanetSurface::Advance(float seconds)
     }
 }
 
-void PlanetSurface::AdvanceOffline(float seconds)
+void PlanetSurface::AdvanceOfflineStep(float seconds)
 {
     if (!m_Mesh || seconds <= 0.0f)
     {
         return;
     }
-    // kOfflineStep 秒ずつ区切って進める。途中で新しく生えた木も、生えた後の時間だけ育つようにするため。
-    //   区切りごとに行うのは今の値・木の一覧・育ち具合だけ（軽い）。頂点の計算（重い）は最後に 1 回だけ行う。
+    // 閉じていた間を区切った 1 回ぶん（IdleProgressManager が 10 秒ずつ区切って呼ぶ）。
+    //   途中で新しく生えた木も、生えた後の時間だけ育つようにするため、区切りごとに木の一覧を選び直す。
+    //   ここで行うのは今の値・木の一覧・育ち具合だけ（軽い）。頂点の計算（重い）は FinishOffline で 1 回だけ行う。
     const PlanetGrowth& target   = Planet::GetSharedGrowth();
     const float         growRate = (m_TreeGrowSeconds > 0.0f) ? 1.0f / m_TreeGrowSeconds : 0.0f;
-    while (seconds > 0.0f)
+
+    // 立っている木を育てる（木が育つ時間が 0 のときは、すぐ最大）。
+    for (PlanetTree& tree : m_Trees)
     {
-        const float step = (std::min)(seconds, kOfflineStep);
-        seconds -= step;
-
-        // 立っている木を育てる（木が育つ時間が 0 のときは、すぐ最大）。
-        for (PlanetTree& tree : m_Trees)
-        {
-            tree.progress = (growRate > 0.0f) ? (std::min)(tree.progress + step * growRate, 1.0f) : 1.0f;
-        }
-
-        // 今の進み具合を目標へ近づけ、木の一覧を選び直す（新しく生えた木は 0 から）。
-        const float        move   = m_GrowthSpeed * step;
-        const PlanetGrowth before = m_Current;
-        m_Current.water = MoveTowards(m_Current.water, target.water, move);
-        m_Current.green = MoveTowards(m_Current.green, target.green, move);
-        m_Current.trees = MoveTowards(m_Current.trees, target.trees, move);
-
-        // 今の値が動いたときだけ、木の一覧を選び直す（動いていなければ、選ばれる木は変わらない）。
-        if (!SameGrowth(before, m_Current))
-        {
-            SelectTrees(ComputeLevels());
-        }
-        // 目標に着いていて、全部の木が育ちきっていれば、残りの時間で変わるものはないので打ち切る。
-        else if (SameGrowth(m_Current, target) &&
-                 std::all_of(m_Trees.begin(), m_Trees.end(), [](const PlanetTree& t) { return t.progress >= 1.0f; }))
-        {
-            break;
-        }
+        tree.progress = (growRate > 0.0f) ? (std::min)(tree.progress + seconds * growRate, 1.0f) : 1.0f;
     }
-    ApplyGrowth();
+
+    // 今の進み具合を目標へ近づけ、動いたときだけ木の一覧を選び直す（新しく生えた木は 0 から）。
+    const float        move   = m_GrowthSpeed * seconds;
+    const PlanetGrowth before = m_Current;
+    m_Current.water = MoveTowards(m_Current.water, target.water, move);
+    m_Current.green = MoveTowards(m_Current.green, target.green, move);
+    m_Current.trees = MoveTowards(m_Current.trees, target.trees, move);
+    if (!SameGrowth(before, m_Current))
+    {
+        SelectTrees(ComputeLevels());
+    }
+}
+
+void PlanetSurface::FinishOffline()
+{
+    if (!m_Mesh)
+    {
+        return;
+    }
+    ApplyGrowth();   // 閉じていた間に進めた今の値で、頂点を 1 回だけ計算する
     ++m_Revision;
+}
+
+bool PlanetSurface::IsSettled() const
+{
+    // 今の値が目標に着いていて、全部の木が育ちきっていれば、これ以上進めても変わらない。
+    return SameGrowth(m_Current, Planet::GetSharedGrowth()) &&
+           std::all_of(m_Trees.begin(), m_Trees.end(), [](const PlanetTree& t) { return t.progress >= 1.0f; });
 }
 
 void PlanetSurface::SetState(const PlanetGrowth& current, const std::vector<PlanetTree>& trees)
